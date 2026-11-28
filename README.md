@@ -55,19 +55,19 @@ Questions to the user (`ask_user_question`, `a2ui_ask`) keep DSH's own panel; To
 
 ## Install
 
-From npm:
+From GitHub (pinned to the release tag):
 
 ```sh
-dsh plugin --profile web add dsh-toolcast
+dsh plugin --profile web add github:xiaonerner0821/dsh-toolcast#v1.0.0
 ```
 
-From GitHub:
+Or download `dsh-toolcast-1.0.0.tgz` from the [latest release](https://github.com/xiaonerner0821/dsh-toolcast/releases/latest) and install the file:
 
 ```sh
-dsh plugin --profile web add github:xiaonerner0821/dsh-toolcast
+dsh plugin --profile web add https://github.com/xiaonerner0821/dsh-toolcast/releases/download/v1.0.0/dsh-toolcast-1.0.0.tgz
 ```
 
-Replace `web` with your profile name. In the Web UI you can also open **Plugins → Add plugin** and enter either spec, or a local checkout directory.
+Replace `web` with your profile name. In the Web UI you can also open **Plugins → Add plugin** and enter either spec, or a local checkout directory. The package has no dependencies and no install scripts. An npm release is planned.
 
 Requires DSH `0.2.2-rc.5` or newer.
 

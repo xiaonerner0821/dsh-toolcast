@@ -55,19 +55,19 @@
 
 ## 安装
 
-从 npm：
+从 GitHub 安装（固定到发布标签）：
 
 ```sh
-dsh plugin --profile web add dsh-toolcast
+dsh plugin --profile web add github:xiaonerner0821/dsh-toolcast#v1.0.0
 ```
 
-从 GitHub：
+或者直接安装 [最新 Release](https://github.com/xiaonerner0821/dsh-toolcast/releases/latest) 附带的打包文件：
 
 ```sh
-dsh plugin --profile web add github:xiaonerner0821/dsh-toolcast
+dsh plugin --profile web add https://github.com/xiaonerner0821/dsh-toolcast/releases/download/v1.0.0/dsh-toolcast-1.0.0.tgz
 ```
 
-`web` 换成你的配置名。也可以在 Web 界面打开 **插件 → 添加插件**，填入上面任一安装源，或选择本地目录。
+`web` 换成你的配置名。也可以在 Web 界面打开 **插件 → 添加插件**，填入上面任一安装源，或选择本地目录。本插件没有依赖，也没有安装脚本。npm 版本稍后发布。
 
 需要 DSH `0.2.2-rc.5` 或更高版本。
 
