@@ -13,3 +13,5 @@ First public release.
 - Bounded rendering for large files, logs and replies.
 - Chinese and English UI text; light and dark themes; reduced-motion and forced-colors support.
 - The placeholder shown between sending a message and the first streamed token is a distinct "Waiting" state, no longer drawn as thinking.
+- Live accents (spinners, the thinking brain, carets, the active tab) use a fixed blue instead of the host brand color, which is black in DSH's light theme and turned them gray.
+- Project icon: stacked panels (subagent, diff, terminal).

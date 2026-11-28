@@ -1,3 +1,5 @@
+<p align="center"><img src="icon.svg" alt="" width="88"></p>
+
 # dsh-toolcast
 
 [中文](README.zh-CN.md) · English

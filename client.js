@@ -1889,7 +1889,7 @@ window.__ModuleLoader__.load({
     // ==================================================================
     const CSS = `
 .tlv-root{--tlv-mono:"JetBrains Mono","Cascadia Code","SF Mono",ui-monospace,Menlo,Consolas,monospace;--tlv-h:196px;
-  --tlv-add:var(--dsw-alias-state-success-primary,#2da44e);--tlv-del:var(--dsw-alias-state-error-primary,#cf222e);--tlv-live:var(--dsw-alias-brand-primary,#4d6bfe);
+  --tlv-add:var(--dsw-alias-state-success-primary,#2da44e);--tlv-del:var(--dsw-alias-state-error-primary,#cf222e);--tlv-live:#4d6bfe;
   --tlv-code-bg:var(--dsw-alias-markdown-code-block,var(--dsw-alias-bg-layer-2));
   box-sizing:border-box;flex:none;margin:0 auto;overflow:hidden;
   width:calc(100% - var(--dsh-composer-side-clearance,0px)*2 - var(--dsh-composer-dock-inset,0px)*4);
@@ -1900,8 +1900,9 @@ window.__ModuleLoader__.load({
   --dsh-scrollbar-thumb:var(--dsw-alias-scrollbar-bg-l2);--dsh-scrollbar-thumb-hover:var(--dsw-alias-scrollbar-hover-l2)}
 .tlv-root *{box-sizing:border-box}
 .tlv-ico{display:block;flex:none}
-[data-acc=blue]{--tlv-acc:var(--dsw-alias-brand-primary,#4d6bfe)}[data-acc=green]{--tlv-acc:#2f9e5b}[data-acc=amber]{--tlv-acc:#c98a12}
-[data-acc=violet]{--tlv-acc:#7c5cd6}[data-acc=teal]{--tlv-acc:#1b98a6}[data-acc=rose]{--tlv-acc:#d1495b}[data-acc=slate]{--tlv-acc:#6b7a90}
+body[data-ds-dark-theme] .tlv-root{--tlv-live:#7d95ff}
+.tlv-root [data-acc=blue]{--tlv-acc:#4d6bfe}.tlv-root [data-acc=green]{--tlv-acc:#2f9e5b}.tlv-root [data-acc=amber]{--tlv-acc:#c98a12}
+.tlv-root [data-acc=violet]{--tlv-acc:#7c5cd6}.tlv-root [data-acc=teal]{--tlv-acc:#1b98a6}.tlv-root [data-acc=rose]{--tlv-acc:#d1495b}.tlv-root [data-acc=slate]{--tlv-acc:#6b7a90}
 
 /* Header */
 .tlv-head{display:flex;align-items:center;gap:8px;height:36px;padding:0 6px 0 12px}
