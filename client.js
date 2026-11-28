@@ -1,0 +1,2337 @@
+/*!
+ * dsh-toolcast — live, per-tool visualization of AI tool calls for DeepSeek Harness.
+ * https://github.com/xiaonerner0821/dsh-toolcast
+ * MIT License
+ */
+window.__ModuleLoader__.load({
+  id: 'dsh-toolcast',
+  factory(require) {
+    const React = require('react');
+    let ReactDOM = null;
+    try { ReactDOM = require('react-dom'); } catch { ReactDOM = null; }
+    const h = React.createElement;
+    const { useState, useEffect, useRef, useMemo, useLayoutEffect, useSyncExternalStore } = React;
+
+    // ==================================================================
+    // Locale
+    // ==================================================================
+    const NS = 'dsh-toolcast';
+    const ZH = {
+      'panel': '工具调用实况',
+      'think': '思考', 'reply': '撰写回复', 'waiting': '思考',
+      'thinking': '思考中', 'replying': '撰写中', 'warming': '正在构思下一步…',
+      'chars': '%n% 字', 'lines': '%n% 行', 'charsLong': '%n% 字符',
+      'parallel': '+%n% 并行', 'follow': '回到最新', 'collapse': '折叠实况面板', 'expand': '展开实况面板',
+      'history': '本轮工具调用', 'diffMode': 'Diff 显示模式',
+      'running': '运行中', 'preparing': '生成参数', 'waitingOutput': '命令执行中，输出将在结束后显示',
+      'background': '已在后台启动', 'exit': '退出码 %n%', 'signal': '信号 %n%',
+      'failed': '失败', 'done': '完成', 'streaming': '编写中',
+      'writing': '写入中', 'written': '已写入', 'editing': '编辑中', 'edited': '已编辑',
+      'unified': '统一', 'split': '并排', 'replaceAll': '全部替换', 'unchanged': '%n% 行未改动',
+      'locating': '已读取原文，等待替换内容…', 'readonly': '只读', 'opening': '正在读取…', 'range': '第 %a%–%b% 行',
+      'searching': '搜索中…', 'noResult': '没有结果', 'loading': '加载中…',
+      'args': '参数', 'result': '结果', 'pending': '等待结果…', 'agentTask': '任务指令', 'agentReply': '回复',
+      'empty': '（空）', 'waitUser': '等待用户作答', 'answered': '已作答', 'multi': '可多选', 'fields': '表单字段',
+      'imagePending': '正在载入图片…', 'files': '%n% 个文件', 'untitled': '等待文件路径…',
+      'hiddenAbove': '上方省略 %n% 行', 'hiddenBelow': '下方省略 %n% 行',
+      'hoverZoom': '悬停查看大图', 'imgSize': '尺寸', 'imgRatio': '比例', 'imgBytes': '大小', 'imgFormat': '格式', 'imgPalette': '主色',
+      'imgOrig': '原图 %w% × %h%', 'imgBpp': '%n% 位/像素', 'imgCount': '共 %n% 张', 'animated': '动图', 'imgStored': '附件存为 %f%', 'imgNoPalette': '无法读取像素颜色',
+      'agentDone': '子代理已完成', 'agentEnded': '子代理已结束', 'agentBg': '后台运行中', 'agentReceipt': '启动回执', 'moreChars': '还有 %n% 字未显示',
+      'landscape': '横向', 'portrait': '纵向', 'square': '方形',
+      'n.shell': '运行命令', 'n.terminal_open': '打开终端', 'n.terminal_send': '终端输入', 'n.terminal_read': '读取终端',
+      'n.terminal_signal': '终端信号', 'n.terminal_close': '关闭终端', 'n.terminal_list': '终端列表',
+      'n.job_output': '后台任务输出', 'n.job_list': '后台任务', 'n.job_kill': '停止后台任务',
+      'n.write': '写入', 'n.edit': '编辑', 'n.apply_patch': '应用补丁', 'n.read': '读取', 'n.read_image': '查看图片',
+      'n.office_render': '渲染文档', 'n.office_convert': '转换文档', 'n.office_recalculate': '重算表格',
+      'n.grep': '搜索内容', 'n.glob': '查找文件', 'n.lsp': '代码导航',
+      'n.session_search': '搜索会话', 'n.session_event_search': '搜索事件', 'n.session_event_read': '读取事件',
+      'n.session_event_trace': '追踪事件', 'n.session_trace': '追踪会话',
+      'n.web_search': '网络搜索', 'n.web_fetch': '抓取网页', 'n.image_search': '图片搜索', 'n.wechat_search': '公众号搜索',
+      'n.list_engines': '搜索引擎状态',
+      'n.subagent': '派生子代理', 'n.subagent_fork': '分叉子代理', 'n.send_message': '发送消息', 'n.wait_agent': '等待代理',
+      'n.list_agents': '代理列表', 'n.interrupt_agent': '中断代理', 'n.spawn_teammate': '召集队友', 'n.list_subagent_models': '子代理模型',
+      'n.team_task': '团队任务', 'n.todo_write': '更新待办',
+      'n.create_goal': '设定目标', 'n.get_goal': '查看目标', 'n.update_goal': '更新目标',
+      'n.schedule': '定时任务', 'n.ask_user_question': '询问用户', 'n.a2ui_ask': '表单询问', 'n.propose_action': '建议操作',
+      'n.a2ui_render': '渲染界面', 'n.render_ui': '渲染界面', 'n.validate_dsh_ui': '校验界面',
+      'n.skill': '加载技能', 'n.present': '交付文件', 'n.workflow': '编排工作流', 'n.ralph': 'Ralph 循环',
+      'n.cordis_inspect': '检查运行时', 'n.cordis_run': '运行插件代码', 'n.cordis_define': '定义插件', 'n.cordis_undefine': '卸载插件',
+      'n.cordis_stop': '停止插件', 'n.plugin_manager': '插件管理', 'n.working_directory': '工作目录',
+      'n.memory': '项目记忆', 'n.mcp': 'MCP 资源', 'n.mcp_tool': 'MCP 工具', 'n.generic': '调用工具',
+    };
+    const EN = {
+      'panel': 'Live tool view',
+      'think': 'Thinking', 'reply': 'Writing reply', 'waiting': 'Thinking',
+      'thinking': 'Thinking', 'replying': 'Writing', 'warming': 'Planning the next step…',
+      'chars': '%n% chars', 'lines': '%n% lines', 'charsLong': '%n% chars',
+      'parallel': '+%n% parallel', 'follow': 'Follow latest', 'collapse': 'Collapse live view', 'expand': 'Expand live view',
+      'history': 'Tool calls this turn', 'diffMode': 'Diff layout',
+      'running': 'Running', 'preparing': 'Preparing', 'waitingOutput': 'Command running; output appears when it finishes',
+      'background': 'Started in background', 'exit': 'exit %n%', 'signal': 'signal %n%',
+      'failed': 'Failed', 'done': 'Done', 'streaming': 'Composing',
+      'writing': 'Writing', 'written': 'Written', 'editing': 'Editing', 'edited': 'Edited',
+      'unified': 'Unified', 'split': 'Split', 'replaceAll': 'Replace all', 'unchanged': '%n% unchanged lines',
+      'locating': 'Original received; waiting for the replacement…', 'readonly': 'Read-only', 'opening': 'Reading…', 'range': 'Lines %a%–%b%',
+      'searching': 'Searching…', 'noResult': 'No results', 'loading': 'Loading…',
+      'args': 'Arguments', 'result': 'Result', 'pending': 'Waiting for result…', 'agentTask': 'Instructions', 'agentReply': 'Reply',
+      'empty': '(empty)', 'waitUser': 'Waiting for the user', 'answered': 'Answered', 'multi': 'Multiple choice', 'fields': 'Form fields',
+      'imagePending': 'Loading image…', 'files': '%n% files', 'untitled': 'Waiting for the file path…',
+      'hiddenAbove': '%n% earlier lines hidden', 'hiddenBelow': '%n% more lines not shown',
+      'hoverZoom': 'Hover to enlarge', 'imgSize': 'Size', 'imgRatio': 'Ratio', 'imgBytes': 'Bytes', 'imgFormat': 'Format', 'imgPalette': 'Palette',
+      'imgOrig': 'Original %w% × %h%', 'imgBpp': '%n% bits/pixel', 'imgCount': '%n% images', 'animated': 'Animated', 'imgStored': 'Stored as %f%', 'imgNoPalette': 'Pixel colors unavailable',
+      'agentDone': 'Subagent finished', 'agentEnded': 'Subagent ended', 'agentBg': 'Running in background', 'agentReceipt': 'Launch receipt', 'moreChars': '%n% more characters not shown',
+      'landscape': 'Landscape', 'portrait': 'Portrait', 'square': 'Square',
+      'n.shell': 'Run command', 'n.terminal_open': 'Open terminal', 'n.terminal_send': 'Terminal input', 'n.terminal_read': 'Read terminal',
+      'n.terminal_signal': 'Signal terminal', 'n.terminal_close': 'Close terminal', 'n.terminal_list': 'Terminals',
+      'n.job_output': 'Job output', 'n.job_list': 'Background jobs', 'n.job_kill': 'Stop job',
+      'n.write': 'Write', 'n.edit': 'Edit', 'n.apply_patch': 'Apply patch', 'n.read': 'Read', 'n.read_image': 'View image',
+      'n.office_render': 'Render document', 'n.office_convert': 'Convert document', 'n.office_recalculate': 'Recalculate workbook',
+      'n.grep': 'Search content', 'n.glob': 'Find files', 'n.lsp': 'Code navigation',
+      'n.session_search': 'Search sessions', 'n.session_event_search': 'Search events', 'n.session_event_read': 'Read events',
+      'n.session_event_trace': 'Trace events', 'n.session_trace': 'Trace session',
+      'n.web_search': 'Web search', 'n.web_fetch': 'Fetch page', 'n.image_search': 'Image search', 'n.wechat_search': 'WeChat search',
+      'n.list_engines': 'Search engines',
+      'n.subagent': 'Start subagent', 'n.subagent_fork': 'Fork subagent', 'n.send_message': 'Send message', 'n.wait_agent': 'Wait for agent',
+      'n.list_agents': 'Agents', 'n.interrupt_agent': 'Interrupt agent', 'n.spawn_teammate': 'Spawn teammate', 'n.list_subagent_models': 'Subagent models',
+      'n.team_task': 'Team task', 'n.todo_write': 'Update todos',
+      'n.create_goal': 'Set goal', 'n.get_goal': 'Read goal', 'n.update_goal': 'Update goal',
+      'n.schedule': 'Scheduled task', 'n.ask_user_question': 'Ask the user', 'n.a2ui_ask': 'Ask with a form', 'n.propose_action': 'Propose action',
+      'n.a2ui_render': 'Render UI', 'n.render_ui': 'Render UI', 'n.validate_dsh_ui': 'Validate UI',
+      'n.skill': 'Load skill', 'n.present': 'Present files', 'n.workflow': 'Run workflow', 'n.ralph': 'Ralph loop',
+      'n.cordis_inspect': 'Inspect runtime', 'n.cordis_run': 'Run plugin code', 'n.cordis_define': 'Define plugin', 'n.cordis_undefine': 'Remove plugin',
+      'n.cordis_stop': 'Stop plugin', 'n.plugin_manager': 'Plugin manager', 'n.working_directory': 'Working directory',
+      'n.memory': 'Project memory', 'n.mcp': 'MCP resources', 'n.mcp_tool': 'MCP tool', 'n.generic': 'Tool call',
+    };
+
+    let localeSvc = null;
+    let uiConversationSvc = null;
+    function localeSnap() {
+      try { const s = localeSvc && localeSvc.getLocale(); return s ? `${s.active}#${s.revision}` : 'zh'; } catch { return 'zh'; }
+    }
+    function subscribeLocale(fn) {
+      try { return localeSvc && localeSvc.subscribe ? localeSvc.subscribe(fn) : () => {}; } catch { return () => {}; }
+    }
+    function makeT(snap) {
+      const dict = String(snap).toLowerCase().startsWith('zh') ? ZH : EN;
+      let bound = null;
+      try { bound = localeSvc ? localeSvc.bind(NS) : null; } catch { bound = null; }
+      return (key, vars) => {
+        let s;
+        try { s = bound ? bound(key) : undefined; } catch { s = undefined; }
+        if (typeof s !== 'string' || s === '' || s === key) s = dict[key] !== undefined ? dict[key] : key;
+        if (vars) for (const k of Object.keys(vars)) s = s.split(`%${k}%`).join(String(vars[k]));
+        return s;
+      };
+    }
+    function useT() {
+      const snap = useSyncExternalStore(subscribeLocale, localeSnap, localeSnap);
+      return useMemo(() => makeT(snap), [snap]);
+    }
+
+    // ==================================================================
+    // Utilities
+    // ==================================================================
+    const STORE = 'dsh-toolcast:';
+    function load(k, d) { try { const v = window.localStorage.getItem(STORE + k); return v == null ? d : JSON.parse(v); } catch { return d; } }
+    function save(k, v) { try { window.localStorage.setItem(STORE + k, JSON.stringify(v)); } catch { /* unavailable */ } }
+    function basename(p) {
+      if (!p) return '';
+      const parts = String(p).split(/[\\/]/).filter(Boolean);
+      return parts.length ? parts[parts.length - 1] : String(p);
+    }
+    function shortPath(p, max) {
+      const s = String(p || '');
+      const m = max || 42;
+      if (s.length <= m) return s;
+      const parts = s.split(/([\\/])/);
+      let out = '';
+      for (let i = parts.length - 1; i >= 0; i--) {
+        if ((parts[i] + out).length > m - 2) break;
+        out = parts[i] + out;
+      }
+      return '…' + (out || s.slice(-(m - 1)));
+    }
+    function firstLine(s, max) {
+      const line = String(s || '').split('\n').find((l) => l.trim() !== '') || '';
+      const m = max || 120;
+      return line.length > m ? line.slice(0, m - 1) + '…' : line;
+    }
+    function fmtDur(ms) {
+      if (ms == null || !isFinite(ms) || ms < 0) return '';
+      const s = ms / 1000;
+      if (s < 10) return s.toFixed(1) + 's';
+      if (s < 60) return Math.round(s) + 's';
+      const m = Math.floor(s / 60);
+      return m + 'm' + String(Math.round(s % 60)).padStart(2, '0') + 's';
+    }
+    function fmtNum(n) { return Number(n || 0).toLocaleString(); }
+    // Display budget: panels show a bounded slice of any large text so a whole
+    // file, log or result never becomes thousands of DOM rows.
+    const MAX_LINES = 60;
+    const MAX_CHARS = 4000;
+    // First `n` lines without splitting the whole string.
+    function headLines(text, n) {
+      const s = String(text || '');
+      const lines = [];
+      let at = 0;
+      while (lines.length < n && at <= s.length) {
+        const nl = s.indexOf('\n', at);
+        if (nl < 0) { lines.push(s.slice(at)); at = s.length + 1; break; }
+        lines.push(s.slice(at, nl));
+        at = nl + 1;
+      }
+      return { lines, more: at <= s.length ? countLines(s, at) : 0 };
+    }
+    // Last `n` lines without splitting the whole string.
+    function tailLines(text, n) {
+      const s = String(text || '');
+      let end = s.length;
+      const lines = [];
+      while (lines.length < n && end >= 0) {
+        const nl = s.lastIndexOf('\n', end - 1);
+        lines.unshift(s.slice(nl + 1, end));
+        if (nl < 0) { end = -1; break; }
+        end = nl;
+      }
+      return { lines, more: end > 0 ? countLines(s.slice(0, end), 0) : 0 };
+    }
+    // Bounded text for prose blocks: at most MAX_LINES lines / MAX_CHARS chars.
+    function clipText(s) {
+      const src = String(s || '');
+      const head = headLines(src.slice(0, MAX_CHARS * 2), MAX_LINES);
+      const body = head.lines.join('\n');
+      return body.length > MAX_CHARS || head.more || src.length > MAX_CHARS * 2 ? body.slice(0, MAX_CHARS) + ' …' : body;
+    }
+    function countLines(s, from) {
+      let c = 1;
+      let i = from - 1;
+      while ((i = s.indexOf('\n', i + 1)) >= 0) c++;
+      return from >= s.length ? 0 : c;
+    }
+    function cx() { return Array.prototype.filter.call(arguments, Boolean).join(' '); }
+    function reducedMotion() {
+      try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
+    }
+    function tryJson(text) {
+      const s = String(text || '').trim();
+      if (!s || (s[0] !== '{' && s[0] !== '[')) return undefined;
+      try { return JSON.parse(s); } catch { return undefined; }
+    }
+
+    // ==================================================================
+    // Tool block readers
+    // ==================================================================
+    const isSettled = (b) => !!b && b.kind === 'tool-result';
+    // Parsed raw-argument cache keyed by the argument text itself, so a block
+    // whose text grows never reads a stale parse.
+    const rawCache = new Map();
+    function rawArgs(b) {
+      if (!b || typeof b !== 'object') return {};
+      const raw = typeof b.argsRaw === 'string' ? b.argsRaw : (b.call && typeof b.call.argsRaw === 'string' ? b.call.argsRaw : null);
+      if (!raw) return {};
+      const hit = rawCache.get(raw);
+      if (hit) return hit;
+      let o = {};
+      try { const v = JSON.parse(raw); if (v && typeof v === 'object' && !Array.isArray(v)) o = v; } catch { o = {}; }
+      if (rawCache.size > 64) rawCache.clear();
+      rawCache.set(raw, o);
+      return o;
+    }
+    // Reads through the lazy argument view register interest, so the Chat
+    // Definition republishes the block whenever the field grows.
+    function aText(b, k) {
+      try { const v = b && b.args && b.args.text(k); if (typeof v === 'string') return v; } catch { /* fall back */ }
+      const v = rawArgs(b)[k];
+      return typeof v === 'string' ? v : undefined;
+    }
+    function aValue(b, k) {
+      try { const v = b && b.args && b.args.value(k); if (v !== undefined) return v; } catch { /* fall back */ }
+      return rawArgs(b)[k];
+    }
+    function aAny(b, k) {
+      const s = aText(b, k);
+      return s !== undefined ? s : aValue(b, k);
+    }
+    function aDone(b, k) {
+      if (!b) return false;
+      if (isSettled(b) || b.phase === 'start') return true;
+      try { return !!(b.args && b.args.complete(k)); } catch { return false; }
+    }
+    function aHas(b, k) {
+      try { if (b && b.args && b.args.has(k)) return true; } catch { /* fall back */ }
+      return Object.prototype.hasOwnProperty.call(rawArgs(b), k);
+    }
+    function aKeys(b) {
+      let ks = [];
+      try { ks = (b && b.args && b.args.keys()) || []; } catch { ks = []; }
+      const raw = Object.keys(rawArgs(b));
+      return ks.length >= raw.length ? Array.from(ks) : raw;
+    }
+    function pickText(b, keys) {
+      for (const k of keys) { const v = aText(b, k); if (v !== undefined && v !== '') return v; }
+      return undefined;
+    }
+    function resultText(b) {
+      if (!isSettled(b)) return undefined;
+      const parts = [];
+      for (const c of b.content || []) if (c && c.type === 'text' && typeof c.text === 'string') parts.push(c.text);
+      return parts.join('\n');
+    }
+    function resultImages(b) {
+      if (!isSettled(b)) return 0;
+      return (b.content || []).filter((c) => c && c.type === 'image').length;
+    }
+    function toolName(b) { return (b && (b.name || (b.call && b.call.name))) || ''; }
+    function startTime(b) { return isSettled(b) ? (b.callTime != null ? b.callTime : b.time) : b.time; }
+    function shellExit(b) {
+      if (!isSettled(b)) return null;
+      const text = resultText(b) || '';
+      const sig = /\n?\[killed by signal: ([^\]\n]+)\]\s*$/.exec(text);
+      if (sig) return { output: text.slice(0, sig.index), signal: sig[1], bad: true };
+      const ex = /\n?\[exit code: (-?\d+|null)\]\s*$/.exec(text);
+      if (ex) {
+        const code = ex[1] === 'null' ? null : Number(ex[1]);
+        return { output: text.slice(0, ex.index), code, bad: code !== 0 };
+      }
+      return { output: text, code: b.isError ? null : 0, bad: !!b.isError };
+    }
+
+    // ==================================================================
+    // Families: which view, icon, accent and title each tool gets
+    // ==================================================================
+    function fam(view, icon, title, acc, extra) { return Object.assign({ view, icon, title, acc }, extra || {}); }
+    const PRIMARY_KEYS = ['description', 'title', 'objective', 'name', 'query', 'pattern', 'file_path', 'path', 'url', 'target', 'agent', 'id', 'job_id', 'sessionId', 'cd', 'action'];
+    function familyOf(b) {
+      const n = toolName(b);
+      const l = n.toLowerCase();
+      switch (l) {
+        case 'pwsh': case 'bash': case 'powershell': case 'shell': case 'sh': case 'run_command': case 'exec':
+          return fam('shell', 'terminal', 'n.shell', 'green');
+        case 'terminal_send': return fam('shell', 'terminal', 'n.terminal_send', 'green');
+        case 'write': case 'create_file': case 'write_file': return fam('code', 'write', 'n.write', 'blue', { code: 'write' });
+        case 'str_replace_editor':
+          return aText(b, 'command') === 'create' ? fam('code', 'write', 'n.write', 'blue', { code: 'write' }) : fam('diff', 'diff', 'n.edit', 'amber');
+        case 'edit': case 'multi_edit': case 'edit_file': return fam('diff', 'diff', 'n.edit', 'amber');
+        case 'apply_patch': return fam('diff', 'diff', 'n.apply_patch', 'amber');
+        case 'read': case 'read_file': return fam('read', 'read', 'n.read', 'teal');
+        case 'read_image': return fam('image', 'image', 'n.read_image', 'teal');
+        case 'grep': return fam('search', 'search', 'n.grep', 'violet');
+        case 'glob': return fam('search', 'search', 'n.glob', 'violet');
+        case 'lsp': return fam('search', 'search', 'n.lsp', 'violet');
+        case 'web_search': return fam('web', 'globe', 'n.web_search', 'blue');
+        case 'web_fetch': return fam('web', 'globe', 'n.web_fetch', 'blue');
+        case 'subagent': return fam('agent', 'agent', 'n.subagent', 'violet');
+        case 'subagent_fork': return fam('agent', 'agent', 'n.subagent_fork', 'violet');
+        case 'send_message': return fam('agent', 'agent', 'n.send_message', 'violet');
+        case 'spawn_teammate': return fam('agent', 'agent', 'n.spawn_teammate', 'violet');
+        case 'wait_agent': return fam('card', 'agent', 'n.wait_agent', 'violet');
+        case 'list_agents': return fam('card', 'agent', 'n.list_agents', 'violet');
+        case 'interrupt_agent': return fam('card', 'stop', 'n.interrupt_agent', 'rose');
+        case 'list_subagent_models': return fam('card', 'cpu', 'n.list_subagent_models', 'violet');
+        case 'todo_write': return fam('todo', 'todo', 'n.todo_write', 'green');
+        case 'create_goal': return fam('card', 'goal', 'n.create_goal', 'rose', { primary: ['objective'] });
+        case 'get_goal': return fam('card', 'goal', 'n.get_goal', 'rose');
+        case 'update_goal': return fam('card', 'goal', 'n.update_goal', 'rose', { primary: ['objective', 'action'] });
+        case 'ask_user_question': return fam('question', 'question', 'n.ask_user_question', 'amber');
+        case 'a2ui_ask': return fam('question', 'question', 'n.a2ui_ask', 'amber');
+        case 'propose_action': return fam('card', 'sparkle', 'n.propose_action', 'amber');
+        case 'a2ui_render': return fam('code', 'sparkle', 'n.a2ui_render', 'rose', { code: 'a2ui' });
+        case 'render_ui': return fam('code', 'sparkle', 'n.render_ui', 'rose', { code: 'genui' });
+        case 'validate_dsh_ui': return fam('code', 'sparkle', 'n.validate_dsh_ui', 'rose', { code: 'genui' });
+        case 'skill': return fam('card', 'book', 'n.skill', 'teal', { primary: ['name'] });
+        case 'present': return fam('files', 'doc', 'n.present', 'blue');
+        case 'workflow': return fam('code', 'flow', 'n.workflow', 'violet', { code: 'workflow' });
+        case 'ralph': return fam('card', 'flow', 'n.ralph', 'violet');
+        case 'plugin_manager': return fam('card', 'package', 'n.plugin_manager', 'amber', { primary: ['target', 'action'] });
+        case 'working_directory': return fam('card', 'folder', 'n.working_directory', 'teal', { primary: ['cd'] });
+        default: break;
+      }
+      if (l.startsWith('terminal_')) return fam('term', 'terminal', 'n.' + l, 'green');
+      if (l.startsWith('job_')) return fam('term', 'terminal', 'n.' + l, 'green');
+      if (l.startsWith('office_')) return fam('card', 'doc', 'n.' + l, 'teal');
+      if (l.startsWith('session_')) return l.includes('search') ? fam('search', 'search', 'n.' + l, 'violet') : fam('card', 'list', 'n.' + l, 'violet');
+      if (l.startsWith('schedule_')) return fam('card', 'calendar', 'n.schedule', 'amber', { primary: ['title', 'id'] });
+      if (l.startsWith('team_task_')) return fam('card', 'list', 'n.team_task', 'green');
+      if (l.startsWith('cordis_inspect')) return fam('card', 'cpu', 'n.cordis_inspect', 'slate', { primary: ['provider', 'method'] });
+      if (l === 'cordis_run' || l === 'cordis_define') return fam('code', 'cpu', 'n.' + l, 'slate', { code: 'cordis' });
+      if (l.startsWith('cordis_')) return fam('card', 'cpu', 'n.' + l, 'slate');
+      if (l.startsWith('hindsight_')) return fam('card', 'memory', 'n.memory', 'violet', { primary: ['query', 'title', 'page_id'] });
+      if (l.startsWith('mcp__')) {
+        if (/(web_search)$/.test(l)) return fam('web', 'globe', 'n.web_search', 'blue');
+        if (/(wechat_search)$/.test(l)) return fam('web', 'globe', 'n.wechat_search', 'blue');
+        if (/(image_search)$/.test(l)) return fam('web', 'image', 'n.image_search', 'blue');
+        if (/(fetch_page|fetch)$/.test(l)) return fam('web', 'globe', 'n.web_fetch', 'blue');
+        if (/list_engines$/.test(l)) return fam('card', 'globe', 'n.list_engines', 'blue');
+        return fam('card', 'plug', 'n.mcp_tool', 'slate');
+      }
+      if (l.includes('mcp_resource')) return fam('card', 'plug', 'n.mcp', 'slate', { primary: ['uri', 'server'] });
+      return fam('card', 'cube', 'n.generic', 'slate');
+    }
+
+    function statusOf(item) {
+      if (item.type !== 'tool') return item.running ? 'running' : 'ok';
+      const b = item.block;
+      if (!isSettled(b)) return b.phase === 'preparing' ? 'preparing' : 'running';
+      if (b.isError) return 'error';
+      if (familyOf(b).view === 'shell') { const ex = shellExit(b); if (ex && ex.bad) return 'error'; }
+      return 'ok';
+    }
+
+    function patchFiles(text) {
+      const out = [];
+      const re = /^\*\*\* (?:Add|Update|Delete) File: (.+)$/gm;
+      let m;
+      while ((m = re.exec(String(text || ''))) !== null && out.length < 8) out.push(m[1].trim());
+      return out;
+    }
+
+    function describe(item, t) {
+      if (item.type === 'think') return { title: t('think'), sum: t('chars', { n: fmtNum(item.text.length) }), icon: 'brain', mono: false, acc: 'blue' };
+      if (item.type === 'waiting') return { title: t('waiting'), sum: t('warming'), icon: 'brain', mono: false, acc: 'blue' };
+      if (item.type === 'reply') return { title: t('reply'), sum: firstLine(item.text.split('\n').filter(Boolean).pop() || '', 90), icon: 'quill', mono: false, acc: 'blue' };
+      if (item.type === 'agent-settled') {
+        const r = item.source && item.source.stopReason;
+        return { title: t(r === 'completed' || !r ? 'agentDone' : 'agentEnded'), sum: firstLine(item.source && item.source.summary || item.text, 100), icon: 'agent', mono: false, acc: 'violet' };
+      }
+      const b = item.block;
+      const f = familyOf(b);
+      const name = toolName(b);
+      let title = t(f.title);
+      if (title === f.title) title = t('n.generic');
+      let sum = '';
+      let mono = false;
+      switch (f.view) {
+        case 'shell': {
+          const desc = aText(b, 'description');
+          const cmd = name === 'terminal_send' ? aText(b, 'text') : aText(b, 'command');
+          sum = desc || firstLine(cmd, 120);
+          mono = !desc;
+          break;
+        }
+        case 'code':
+          if (f.code === 'write') { sum = basename(pickText(b, ['file_path', 'path']) || ''); mono = true; }
+          else if (f.code === 'workflow') { const meta = aValue(b, 'meta'); sum = (meta && (meta.name || meta.description)) || ''; }
+          else sum = pickText(b, ['title', 'description']) || '';
+          break;
+        case 'diff':
+          sum = name.toLowerCase() === 'apply_patch' ? patchFiles(pickText(b, ['input', 'patch'])).map(basename).join(', ') : basename(pickText(b, ['file_path', 'path']) || '');
+          mono = true;
+          break;
+        case 'read': case 'image':
+          sum = basename(pickText(b, ['file_path', 'path']) || ''); mono = true; break;
+        case 'search':
+          sum = pickText(b, ['pattern', 'query', 'symbol']) || ''; mono = name !== 'session_search'; break;
+        case 'web': {
+          const url = pickText(b, ['url']);
+          const qs = aValue(b, 'queries');
+          sum = url || pickText(b, ['query']) || (Array.isArray(qs) ? qs.join(' · ') : '');
+          mono = !!url;
+          break;
+        }
+        case 'agent':
+          sum = aText(b, 'description') || (name === 'send_message' ? aText(b, 'agent') : '') || firstLine(aText(b, 'prompt') || aText(b, 'message') || '', 90);
+          break;
+        case 'todo': {
+          const todos = aValue(b, 'todos');
+          sum = Array.isArray(todos) ? `${todos.filter((x) => x && x.status === 'completed').length}/${todos.length}` : '';
+          break;
+        }
+        case 'question': {
+          const qs = aValue(b, 'questions');
+          sum = Array.isArray(qs) && qs[0] ? String(qs[0].question || '') : (aText(b, 'title') || '');
+          break;
+        }
+        case 'files': {
+          const files = aValue(b, 'files');
+          sum = Array.isArray(files) ? files.map((x) => basename(x && x.path)).join(', ') : '';
+          break;
+        }
+        default: {
+          const keys = (f.primary || []).concat(PRIMARY_KEYS);
+          const v = pickText(b, keys);
+          sum = v ? firstLine(v, 100) : '';
+          if (f.title === 'n.generic' || f.title === 'n.mcp_tool') sum = name + (sum ? ' · ' + sum : '');
+        }
+      }
+      return { title, sum, icon: f.icon, mono, acc: f.acc };
+    }
+
+    // ==================================================================
+    // Model: the latest activity of the running turn
+    // ==================================================================
+    const selectChat = (s) => (s && s.views && typeof s.views.get === 'function' ? s.views.get('chat') : undefined);
+    const selectRunning = (s) => !!(s && s.running);
+    const HISTORY = 16;
+    // A shorter-lived call than this never gets its own stage: the newest wins.
+    const SWITCH_DEBOUNCE_MS = 260;
+    // Pending questions are rendered by DSH's own composer panel, so the dock
+    // stages no question view and steps aside while one is pending.
+
+    function toolItem(b) { return { id: 'call:' + b.callId, type: 'tool', block: b, running: !isSettled(b), at: startTime(b) }; }
+    function nodeTurn(node) {
+      const l = node && node.location;
+      if (l && (l.kind === 'step' || l.kind === 'turn') && l.turn && typeof l.turn.turn === 'number') return l.turn.turn;
+      return undefined;
+    }
+
+    function buildModel(chat) {
+      const empty = { history: [], live: null };
+      if (!chat || !chat.nodes) return empty;
+      const legacy = chat.legacy || {};
+      const runningCalls = legacy.runningCalls || [];
+      const partial = legacy.partial;
+      const turnOrder = (chat.timeline && chat.timeline.turnOrder) || [];
+      let turn = turnOrder.length ? turnOrder[turnOrder.length - 1] : undefined;
+      if (partial && typeof partial.turn === 'number' && (turn === undefined || partial.turn > turn)) turn = partial.turn;
+      for (const rc of runningCalls) if (typeof rc.turn === 'number' && (turn === undefined || rc.turn > turn)) turn = rc.turn;
+
+      const byId = new Map();
+      const order = chat.order || [];
+      for (let i = order.length - 1; i >= 0 && byId.size < HISTORY; i--) {
+        const node = chat.nodes.get(order[i]);
+        if (!node) continue;
+        const nt = nodeTurn(node);
+        if (turn !== undefined && nt !== undefined && nt < turn) break;
+        const tid = node.data && node.data.root && node.data.root.callId;
+        if (node.kind === 'tool-call' && tid) {
+          const it = toolItem(node.data.root);
+          byId.set(it.id, it);
+        }
+      }
+      for (const rc of runningCalls) {
+        if (!rc || !rc.callId) continue;
+        if (turn !== undefined && typeof rc.turn === 'number' && rc.turn < turn) continue;
+        const it = toolItem(rc);
+        byId.set(it.id, it);
+      }
+
+      // A background subagent finishing wakes this agent with a durable
+      // `subagent-settled` context message; surface it as its own activity.
+      let settledNotice = null;
+      for (let i = order.length - 1; i >= 0 && i >= order.length - 12; i--) {
+        const node = chat.nodes.get(order[i]);
+        if (!node) continue;
+        const nt = nodeTurn(node);
+        if (turn !== undefined && nt !== undefined && nt < turn) break;
+        const data = node.data && (node.data.message || node.data.node || node.data);
+        const src = data && data.source;
+        if (src && src.kind === 'subagent-settled') {
+          settledNotice = { id: 'settled:' + (data.seq || node.anchorSeq || i), type: 'agent-settled', source: src,
+            text: contentText(data.content), at: data.time || 0, running: false };
+          break;
+        }
+      }
+
+      const allItems = Array.from(byId.values()).sort((a, b) => (a.at || 0) - (b.at || 0));
+      if (settledNotice) {
+        allItems.push(settledNotice);
+        allItems.sort((a, b) => (a.at || 0) - (b.at || 0));
+      }
+      // Questions keep DSH's own panel: the dock neither stages nor lists them,
+      // and it steps aside entirely while one is pending.
+      const isQuestion = (x) => x.type === 'tool' && familyOf(x.block).view === 'question';
+      const pendingQuestion = allItems.some((x) => isQuestion(x) && !isSettled(x.block));
+      const history = allItems.filter((x) => !isQuestion(x));
+      if (pendingQuestion) return { history, live: null };
+
+      let live = null;
+      const runningItems = history.filter((x) => x.type === 'tool' && x.running);
+      const tools = history.filter((x) => x.type === 'tool');
+      const lastTool = tools.length ? tools[tools.length - 1] : null;
+      // A completion notice is the newest event until a tool call starts after
+      // it, so it holds the stage instead of the follow-up thinking.
+      const noticeFresh = !!(settledNotice && (!lastTool || settledNotice.at >= (lastTool.at || 0)));
+      if (runningItems.length > 0) {
+        // Parallel calls are one batch: always stage the newest member of the
+        // batch, even after it settles, instead of flipping between siblings.
+        const firstAt = Math.min.apply(null, runningItems.map((x) => x.at || 0));
+        const batch = tools.filter((x) => (x.at || 0) >= firstAt);
+        live = batch[batch.length - 1] || runningItems[runningItems.length - 1];
+        live = Object.assign({}, live, { parallel: runningItems.length });
+      } else if (noticeFresh) {
+        live = settledNotice;
+      } else if (partial && partial.blocks && partial.blocks.length > 0) {
+        const blocks = partial.blocks;
+        const last = blocks[blocks.length - 1];
+        if (last && (last.kind === 'reasoning' || last.kind === 'text')) {
+          let text = '';
+          for (let j = blocks.length - 1; j >= 0 && blocks[j].kind === last.kind; j--) text = (blocks[j].text || '') + text;
+          if (text.trim() !== '') live = { id: `${last.kind}:${partial.turn}:${partial.step}`, type: last.kind === 'reasoning' ? 'think' : 'reply', text, running: true };
+        }
+      }
+      if (!live && settledNotice && (!lastTool || settledNotice.at >= (lastTool.at || 0))) live = settledNotice;
+      if (!live && lastTool) live = backgroundLaunch(lastTool) ? { id: 'waiting:' + lastTool.id, type: 'waiting', text: '', running: true } : lastTool;
+      if (!live) live = { id: 'waiting', type: 'waiting', text: '', running: true };
+      return { history, live };
+    }
+    // A subagent that was launched to run in the background: its panel should
+    // not linger once the launch receipt arrives.
+    function backgroundLaunch(item) {
+      if (!item || item.type !== 'tool' || !isSettled(item.block) || item.block.isError) return false;
+      const n = toolName(item.block).toLowerCase();
+      if (n !== 'subagent' && n !== 'subagent_fork' && n !== 'spawn_teammate') return false;
+      const meta = item.block.meta;
+      if (meta && typeof meta === 'object' && meta.kind === 'activation') return true;
+      return /started|已启动|running in the background|independently managed/i.test((resultText(item.block) || '').slice(0, 400));
+    }
+    function contentText(content) {
+      if (!Array.isArray(content)) return '';
+      const parts = [];
+      for (const c of content) if (c && c.type === 'text' && typeof c.text === 'string') parts.push(c.text);
+      return parts.join('\n');
+    }
+
+    // ==================================================================
+    // Hooks
+    // ==================================================================
+    function useNow(active, step) {
+      const [n, setN] = useState(() => Date.now());
+      useEffect(() => {
+        if (!active) return undefined;
+        setN(Date.now());
+        const id = setInterval(() => setN(Date.now()), step || 250);
+        return () => clearInterval(id);
+      }, [active, step]);
+      return active ? n : Date.now();
+    }
+    function Elapsed({ since, until, prefix }) {
+      const live = until == null;
+      const now = useNow(live, 250);
+      if (since == null) return null;
+      return h('span', { className: 'tlv-elapsed' }, (prefix || '') + fmtDur((live ? now : until) - since));
+    }
+    function useStickBottom() {
+      const ref = useRef(null);
+      const stick = useRef(true);
+      useLayoutEffect(() => {
+        const el = ref.current;
+        if (el && stick.current) el.scrollTop = el.scrollHeight;
+      });
+      const onScroll = (e) => {
+        const el = e.currentTarget;
+        stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 28;
+      };
+      return [ref, onScroll];
+    }
+    // Replays command output with a short typing effect, only for calls this
+    // page watched while they ran.
+    const sawRunning = new Set();
+    const revealed = new Set();
+    function useReveal(id, settled, len) {
+      const animate = settled && sawRunning.has(id) && !revealed.has(id) && !reducedMotion();
+      const [n, setN] = useState(animate ? 0 : len);
+      useEffect(() => {
+        if (!settled) { sawRunning.add(id); return undefined; }
+        if (!sawRunning.has(id) || revealed.has(id) || reducedMotion()) { revealed.add(id); setN(len); return undefined; }
+        let raf = 0;
+        const start = performance.now();
+        const dur = Math.min(1400, Math.max(260, len * 0.9));
+        const step = (ts) => {
+          const p = Math.min(1, (ts - start) / dur);
+          setN(Math.ceil(len * (1 - Math.pow(1 - p, 2))));
+          if (p < 1) raf = requestAnimationFrame(step);
+          else revealed.add(id);
+        };
+        raf = requestAnimationFrame(step);
+        return () => { cancelAnimationFrame(raf); revealed.add(id); };
+      }, [id, settled, len]);
+      if (!settled) return 0;
+      return animate ? Math.min(n, len) : len;
+    }
+
+    // ==================================================================
+    // Icons
+    // ==================================================================
+    const ICONS = {
+      terminal: ['M2.5 3.5h11a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z', 'M4.5 6.5 6.5 8l-2 1.5', 'M8 10h3.5'],
+      write: ['M9 1.8H4.5A1.5 1.5 0 0 0 3 3.3v9.4a1.5 1.5 0 0 0 1.5 1.5h7a1.5 1.5 0 0 0 1.5-1.5V5.8z', 'M9 1.8v4h4', 'M5.8 11.6 9.3 8.1l1.1 1.1-3.5 3.5H5.8z'],
+      diff: ['M4.5 2.5v7', 'M2 6h5', 'M9 6h5', 'M9 12.5h5', 'M2 12.5h5'],
+      read: ['M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z', 'M8 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'],
+      search: ['M7 11.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9z', 'M10.3 10.3 14 14'],
+      globe: ['M8 14a6 6 0 1 0 0-12 6 6 0 0 0 0 12z', 'M2 8h12', 'M8 2c1.8 1.7 2.6 3.7 2.6 6S9.8 12.3 8 14', 'M8 2C6.2 3.7 5.4 5.7 5.4 8s.8 4.3 2.6 6'],
+      agent: ['M4.5 5h7a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z', 'M8 2.2V5', 'M6 8.6v.8', 'M10 8.6v.8', 'M6.5 11.2h3'],
+      todo: ['M2.5 4.5 3.8 5.8 6 3.5', 'M8.5 4.7H13.5', 'M2.5 10.5l1.3 1.3L6 9.5', 'M8.5 10.7H13.5'],
+      brain: ['M7.5 3.2c-.6-1.2-2.6-1.2-3.1.2-1.3.1-2 1.4-1.5 2.5-1.1.6-1.2 2.3-.2 3-.5 1.2.4 2.6 1.7 2.5.5 1.3 2.2 1.7 3.1.7z', 'M8.5 3.2c.6-1.2 2.6-1.2 3.1.2 1.3.1 2 1.4 1.5 2.5 1.1.6 1.2 2.3.2 3 .5 1.2-.4 2.6-1.7 2.5-.5 1.3-2.2 1.7-3.1.7z', 'M8 3v10.3'],
+      quill: ['M13.5 2.5c-4.5.3-7.6 3.4-8.6 8.2', 'M4.9 10.7 3 13.5', 'M6 9.5c2.4-.1 4.6-1.6 5.6-4'],
+      cube: ['M8 1.8 13.5 4.9v6.2L8 14.2l-5.5-3.1V4.9z', 'M2.5 4.9 8 8l5.5-3.1', 'M8 8v6.2'],
+      image: ['M2.5 3.5h11v9h-11z', 'M2.5 10.5l3-3 3 3 2-2 3 3', 'M10.5 6.7a.7.7 0 1 0 0-1.4.7.7 0 0 0 0 1.4z'],
+      doc: ['M4 1.8h5.5L12.5 5v9.2H4z', 'M9.5 1.8V5h3', 'M6 8h4.5', 'M6 10.5h4.5'],
+      goal: ['M8 14a6 6 0 1 0 0-12 6 6 0 0 0 0 12z', 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'M8 8.6a.6.6 0 1 0 0-1.2.6.6 0 0 0 0 1.2z'],
+      calendar: ['M2.5 4h11v9.5h-11z', 'M2.5 7h11', 'M5.5 2.5v3', 'M10.5 2.5v3'],
+      question: ['M8 14a6 6 0 1 0 0-12 6 6 0 0 0 0 12z', 'M6.3 6.3a1.8 1.8 0 1 1 2.4 1.7c-.5.2-.7.6-.7 1.1v.4', 'M8 11.3v.2'],
+      sparkle: ['M8 2l1.4 3.6L13 7l-3.6 1.4L8 12l-1.4-3.6L3 7l3.6-1.4z', 'M12.5 11.2l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z'],
+      book: ['M3 2.5h7.5A1.5 1.5 0 0 1 12 4v9.5H4.5A1.5 1.5 0 0 1 3 12z', 'M3 12a1.5 1.5 0 0 1 1.5-1.5H12', 'M6 5.5h3.5'],
+      package: ['M8 1.8 13.5 4.9v6.2L8 14.2l-5.5-3.1V4.9z', 'M5.2 3.4l5.5 3.1', 'M2.5 4.9 8 8l5.5-3.1', 'M8 8v6.2'],
+      folder: ['M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.5 1.5h4.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z'],
+      memory: ['M8 2c3 0 5.5.9 5.5 2s-2.5 2-5.5 2-5.5-.9-5.5-2S5 2 8 2z', 'M2.5 4v8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2V4', 'M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2'],
+      plug: ['M6 2v3', 'M10 2v3', 'M4.5 5h7v2.5a3.5 3.5 0 0 1-7 0z', 'M8 11v3'],
+      cpu: ['M4.5 4.5h7v7h-7z', 'M6.5 6.5h3v3h-3z', 'M6 2v2.5', 'M10 2v2.5', 'M6 11.5V14', 'M10 11.5V14', 'M2 6h2.5', 'M2 10h2.5', 'M11.5 6H14', 'M11.5 10H14'],
+      flow: ['M3.5 5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z', 'M12.5 14a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z', 'M3.5 5v2.5a2 2 0 0 0 2 2h5a2 2 0 0 1 2 2v-.5'],
+      stop: ['M8 14a6 6 0 1 0 0-12 6 6 0 0 0 0 12z', 'M6 6h4v4H6z'],
+      list: ['M5.5 4h8', 'M5.5 8h8', 'M5.5 12h8', 'M2.5 4h.1', 'M2.5 8h.1', 'M2.5 12h.1'],
+      chevronDown: ['M4 6l4 4 4-4'],
+      chevronUp: ['M4 10l4-4 4 4'],
+      follow: ['M8 2.5v8', 'M4.5 7.5 8 11l3.5-3.5', 'M3.5 13.5h9'],
+      lock: ['M4.5 7h7v6.5h-7z', 'M5.8 7V5.3a2.2 2.2 0 0 1 4.4 0V7'],
+      check: ['M3.5 8.5 6.5 11.5 12.5 4.5'],
+    };
+    function Icon({ name, size, stroke }) {
+      const paths = ICONS[name] || ICONS.cube;
+      return h('svg', {
+        width: size || 14, height: size || 14, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor',
+        strokeWidth: stroke || 1.35, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, focusable: false, className: 'tlv-ico',
+      }, paths.map((d, i) => h('path', { key: i, d })));
+    }
+
+    // ==================================================================
+    // Syntax highlighting (line-local, cached)
+    // ==================================================================
+    const KW = new Set(('const let var function return if else for while do import export from as class extends new async await try catch finally throw '
+      + 'def lambda self None True False true false null undefined nil type interface enum func package struct switch case break continue default in of this '
+      + 'super public private protected static void int string bool fn pub mut impl use mod match where yield with elif not and or is echo param foreach '
+      + 'readonly declare namespace module require go chan defer select map range surface root').split(' '));
+    const RX = {
+      c: /(\/\/.*$|\/\*.*?(?:\*\/|$))|("(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?|`(?:[^`\\]|\\.)*`?)|(\b(?:0x[\da-fA-F]+|\d+(?:\.\d+)?)\b)|([A-Za-z_$][\w$]*)(?=\s*\()|([A-Za-z_$][\w$]*)/g,
+      hash: /(#.*$)|("(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_][\w-]*)(?=\s*\()|(\$?[A-Za-z_][\w]*)/g,
+      html: /(<!--.*?(?:-->|$))|("[^"]*"?|'[^']*'?)|(&\w+;)|(<\/?[A-Za-z][\w:.-]*|\/?>)|([A-Za-z_:][\w:.-]*)(?==)/g,
+      md: /(^\s{0,3}#{1,6}\s.*$)|(`[^`]*`?)|(^\s*(?:[-*+]|\d+\.)\s)|(\*\*[^*]+\*\*)|(\[[^\]]*\]\([^)]*\))/g,
+    };
+    const RX_CLS = {
+      c: ['tk-c', 'tk-s', 'tk-n', 'tk-f', 'kw'],
+      hash: ['tk-c', 'tk-s', 'tk-n', 'tk-f', 'kw'],
+      html: ['tk-c', 'tk-s', 'tk-n', 'tk-k', 'tk-f'],
+      md: ['tk-k', 'tk-s', 'tk-p', 'tk-f', 'tk-l'],
+    };
+    function extOf(path) { const base = basename(path).toLowerCase(); return base.includes('.') ? base.split('.').pop() : ''; }
+    function langOf(path) {
+      const base = basename(path).toLowerCase();
+      if (base === 'dockerfile' || base === 'makefile') return 'hash';
+      const e = extOf(path);
+      if (['js', 'mjs', 'cjs', 'ts', 'tsx', 'jsx', 'mts', 'cts', 'json', 'jsonc', 'java', 'c', 'h', 'cpp', 'cc', 'hpp', 'cs', 'go', 'rs', 'kt', 'swift', 'dart', 'css', 'scss', 'less', 'php', 'scala', 'groovy', 'gradle', 'proto', 'sql', 'a2ui'].includes(e)) return 'c';
+      if (['py', 'sh', 'bash', 'zsh', 'ps1', 'psm1', 'psd1', 'rb', 'yml', 'yaml', 'toml', 'ini', 'conf', 'cfg', 'pl', 'r', 'cmake', 'env', 'properties', 'gitignore'].includes(e)) return 'hash';
+      if (['html', 'htm', 'xml', 'svg', 'xaml', 'vue', 'svelte', 'jsp', 'csproj'].includes(e)) return 'html';
+      if (['md', 'markdown', 'mdx'].includes(e)) return 'md';
+      return 'plain';
+    }
+    const EXT_COLORS = {
+      js: '#e8c547', mjs: '#e8c547', cjs: '#e8c547', jsx: '#e8c547', ts: '#3178c6', tsx: '#3178c6', py: '#3f7cbf', go: '#00add8', rs: '#dea584',
+      md: '#519aba', json: '#cbb44a', css: '#7b5ccf', scss: '#c6538c', html: '#e3623e', vue: '#41b883', ps1: '#5391fe', sh: '#6fbf4b', yml: '#cb4b4b',
+      yaml: '#cb4b4b', java: '#b07219', cs: '#68217a', c: '#7f8c9b', cpp: '#f34b7d', sql: '#e38c00', xml: '#e3623e', svg: '#ffb13b', txt: '#8a8f98',
+      a2ui: '#d1495b', docx: '#2b579a', xlsx: '#217346', pptx: '#d24726', pdf: '#e5252a', png: '#a46fd8', jpg: '#a46fd8', jpeg: '#a46fd8', webp: '#a46fd8',
+    };
+    function extColor(path) { return EXT_COLORS[extOf(path)] || 'var(--dsw-alias-label-tertiary)'; }
+    // Highlight a file whose path has not streamed yet by its first lines.
+    function guessLang(text) {
+      const head = String(text || '').slice(0, 600);
+      if (/^\s*</.test(head)) return 'html';
+      if (/^\s*#{1,6}\s/m.test(head) && !/[;{}]\s*$/m.test(head)) return 'md';
+      if (/^\s*(def |import \w+$|from \w+ import|#!)/m.test(head) || /^\s*\$\w+\s*=/m.test(head)) return 'hash';
+      if (/[;{}]\s*$|\b(const|let|function|import|export|class|interface)\b/m.test(head)) return 'c';
+      return 'plain';
+    }
+    const hlCache = new Map();
+    function hl(line, lang) {
+      if (line === '') return ' ';
+      if (lang === 'plain' || line.length > 1500) return line;
+      const ck = lang + '\u0000' + line;
+      const hit = hlCache.get(ck);
+      if (hit) return hit;
+      const re = RX[lang];
+      const cls = RX_CLS[lang];
+      re.lastIndex = 0;
+      const out = [];
+      let last = 0;
+      let k = 0;
+      let m;
+      while ((m = re.exec(line)) !== null) {
+        if (m[0].length === 0) { re.lastIndex++; continue; }
+        if (m.index > last) out.push(line.slice(last, m.index));
+        let c = null;
+        for (let g = 1; g <= 5; g++) if (m[g] !== undefined) { c = cls[g - 1]; break; }
+        if (c === 'kw') c = KW.has(m[0]) ? 'tk-k' : null;
+        out.push(c ? h('span', { key: k++, className: c }, m[0]) : m[0]);
+        last = re.lastIndex;
+      }
+      if (last < line.length) out.push(line.slice(last));
+      if (hlCache.size > 4000) hlCache.clear();
+      hlCache.set(ck, out);
+      return out;
+    }
+    const SH_RE = /(\s+)|("(?:[^"\\]|\\.)*"?|'[^']*'?)|(\$\{[^}]*\}|\$[\w:]+)|(--?[A-Za-z][\w-]*)|(\|\||&&|[|;&]|>>?|<)|([^\s"'|;&<>$]+)|(.)/g;
+    function hlShell(line, atStart) {
+      SH_RE.lastIndex = 0;
+      const out = [];
+      let expectCmd = atStart;
+      let k = 0;
+      let m;
+      while ((m = SH_RE.exec(line)) !== null) {
+        const s = m[0];
+        if (m[1]) { out.push(s); continue; }
+        let c = null;
+        if (m[2]) c = 'sh-str';
+        else if (m[3]) c = 'sh-var';
+        else if (m[4]) c = 'sh-flag';
+        else if (m[5]) { out.push(h('span', { key: k++, className: 'sh-op' }, s)); expectCmd = true; continue; }
+        else if (m[6]) c = expectCmd ? 'sh-cmd' : null;
+        expectCmd = false;
+        out.push(c ? h('span', { key: k++, className: c }, s) : s);
+      }
+      return out;
+    }
+
+    // ==================================================================
+    // Diff
+    // ==================================================================
+    function splitLines(s) {
+      if (!s) return [];
+      const lines = String(s).replace(/\r\n/g, '\n').split('\n');
+      if (lines.length > 1 && lines[lines.length - 1] === '') lines.pop();
+      return lines;
+    }
+    function diffLines(a, b) {
+      const ops = [];
+      let o = 1;
+      let n = 1;
+      let s = 0;
+      while (s < a.length && s < b.length && a[s] === b[s]) s++;
+      let ea = a.length;
+      let eb = b.length;
+      while (ea > s && eb > s && a[ea - 1] === b[eb - 1]) { ea--; eb--; }
+      for (let i = 0; i < s; i++) ops.push({ t: '=', o: o++, n: n++, text: a[i] });
+      const A = a.slice(s, ea);
+      const B = b.slice(s, eb);
+      const N = A.length;
+      const M = B.length;
+      if (N * M > 160000) {
+        for (const x of A) ops.push({ t: '-', o: o++, text: x });
+        for (const y of B) ops.push({ t: '+', n: n++, text: y });
+      } else {
+        const W = M + 1;
+        const dp = new Int32Array((N + 1) * W);
+        for (let i = N - 1; i >= 0; i--) {
+          for (let j = M - 1; j >= 0; j--) {
+            dp[i * W + j] = A[i] === B[j] ? dp[(i + 1) * W + j + 1] + 1 : Math.max(dp[(i + 1) * W + j], dp[i * W + j + 1]);
+          }
+        }
+        let i = 0;
+        let j = 0;
+        while (i < N || j < M) {
+          if (i < N && j < M && A[i] === B[j]) { ops.push({ t: '=', o: o++, n: n++, text: A[i] }); i++; j++; }
+          else if (i < N && (j >= M || dp[(i + 1) * W + j] >= dp[i * W + j + 1])) { ops.push({ t: '-', o: o++, text: A[i] }); i++; }
+          else { ops.push({ t: '+', n: n++, text: B[j] }); j++; }
+        }
+      }
+      for (let i = ea; i < a.length; i++) ops.push({ t: '=', o: o++, n: n++, text: a[i] });
+      return ops;
+    }
+    function markPairs(ops) {
+      const out = ops.map((x) => Object.assign({}, x));
+      let i = 0;
+      while (i < out.length) {
+        if (out[i].t !== '-') { i++; continue; }
+        const ds = i;
+        while (i < out.length && out[i].t === '-') i++;
+        const as = i;
+        while (i < out.length && out[i].t === '+') i++;
+        const pairs = Math.min(as - ds, i - as);
+        for (let k = 0; k < pairs; k++) {
+          const d = out[ds + k];
+          const a = out[as + k];
+          const x = d.text;
+          const y = a.text;
+          if (x === y) continue;
+          let p = 0;
+          while (p < x.length && p < y.length && x[p] === y[p]) p++;
+          let q = 0;
+          while (q < x.length - p && q < y.length - p && x[x.length - 1 - q] === y[y.length - 1 - q]) q++;
+          if (p + q === 0) continue;
+          d.mark = [p, x.length - q];
+          a.mark = [p, y.length - q];
+        }
+      }
+      return out;
+    }
+    function hunkify(ops, ctx) {
+      const keep = new Uint8Array(ops.length);
+      let any = false;
+      ops.forEach((op, i) => {
+        if (op.t === '-' || op.t === '+') {
+          any = true;
+          for (let j = Math.max(0, i - ctx); j <= Math.min(ops.length - 1, i + ctx); j++) keep[j] = 1;
+        }
+      });
+      if (!any) return ops.slice(0, 300);
+      const out = [];
+      let skipped = 0;
+      for (let i = 0; i < ops.length; i++) {
+        if (keep[i]) {
+          if (skipped) { out.push({ t: 'gap', count: skipped }); skipped = 0; }
+          out.push(ops[i]);
+        } else skipped++;
+      }
+      if (skipped) out.push({ t: 'gap', count: skipped });
+      return out;
+    }
+    function splitRows(ops) {
+      const rows = [];
+      let i = 0;
+      while (i < ops.length) {
+        const op = ops[i];
+        if (op.t === '=') { rows.push({ l: op, r: op }); i++; continue; }
+        if (op.t === 'gap') { rows.push({ gap: op }); i++; continue; }
+        const dels = [];
+        const adds = [];
+        while (i < ops.length && ops[i].t === '-') dels.push(ops[i++]);
+        while (i < ops.length && ops[i].t === '+') adds.push(ops[i++]);
+        const m = Math.max(dels.length, adds.length);
+        for (let k = 0; k < m; k++) rows.push({ l: dels[k] || null, r: adds[k] || null });
+      }
+      return rows;
+    }
+    function parsePatch(text) {
+      const files = [];
+      let cur = null;
+      for (const line of String(text || '').split('\n')) {
+        let m = /^\*\*\* (Add|Update|Delete) File: (.+)$/.exec(line);
+        if (m) { cur = { path: m[2].trim(), op: m[1], ops: [] }; files.push(cur); continue; }
+        m = /^\*\*\* Move to: (.+)$/.exec(line);
+        if (m) { if (cur) cur.moveTo = m[1].trim(); continue; }
+        if (/^\*\*\* (Begin|End) Patch/.test(line) || line === '*** End of File') continue;
+        if (!cur) continue;
+        if (line.startsWith('@@')) { cur.ops.push({ t: 'gap', text: line.slice(2).trim() }); continue; }
+        if (line.startsWith('+')) cur.ops.push({ t: '+', text: line.slice(1) });
+        else if (line.startsWith('-')) cur.ops.push({ t: '-', text: line.slice(1) });
+        else if (line.startsWith(' ')) cur.ops.push({ t: '=', text: line.slice(1) });
+      }
+      return files;
+    }
+    function withMark(text, mark, cls) {
+      if (!mark || mark[1] <= mark[0]) return text === '' ? ' ' : text;
+      return [text.slice(0, mark[0]), h('span', { key: 'm', className: cls }, text.slice(mark[0], mark[1])), text.slice(mark[1])];
+    }
+
+    // ==================================================================
+    // Shared pieces
+    // ==================================================================
+    function Pill({ tone, children }) { return h('span', { className: 'tlv-pill', 'data-tone': tone || 'neutral' }, children); }
+    function Spin() { return h('span', { className: 'tlv-spin', 'aria-hidden': true }); }
+    function StatePill({ block, t, labels }) {
+      const L = labels || {};
+      if (!isSettled(block)) {
+        return h(Pill, { tone: 'live' }, h(Spin), (block.phase === 'preparing' ? (L.preparing || t('preparing')) : (L.running || t('running'))), ' ',
+          h(Elapsed, { since: block.time }));
+      }
+      if (block.isError) return h(Pill, { tone: 'bad' }, L.failed || t('failed'));
+      return h(Pill, { tone: 'good' }, h(Icon, { name: 'check', size: 11, stroke: 2 }), L.done || t('done'),
+        block.callTime ? h('span', { className: 'tlv-pill-sub' }, fmtDur(block.time - block.callTime)) : null);
+    }
+    function JsonOrText({ text }) {
+      const full = String(text || '');
+      const parsed = useMemo(() => (full.length <= 200000 ? tryJson(full) : undefined), [full]);
+      if (parsed !== undefined) {
+        const pretty = headLines(JSON.stringify(parsed, null, 2), MAX_LINES);
+        return h('div', { className: 'tlv-json' }, pretty.lines.map((l, i) => h('div', { key: i }, hl(l.length > 300 ? l.slice(0, 300) + '…' : l, 'c'))),
+          pretty.more ? h('div', { className: 'tlv-more' }, `⋯ ${pretty.more}`) : null);
+      }
+      const head = headLines(full.slice(0, MAX_CHARS * 2), MAX_LINES);
+      const body = head.lines.join('\n');
+      return h('div', { className: 'tlv-raw' }, body.length > MAX_CHARS ? body.slice(0, MAX_CHARS) + '…' : body,
+        head.more || full.length > MAX_CHARS * 2 ? h('div', { className: 'tlv-more' }, '⋯') : null);
+    }
+
+    // ==================================================================
+    // Terminal views
+    // ==================================================================
+    function TermFrame({ title, status, children }) {
+      const [ref, onScroll] = useStickBottom();
+      return h('div', { className: 'tlv-stage tlv-term' },
+        h('div', { className: 'tlv-term-bar' },
+          h('span', { className: 'tlv-dots', 'aria-hidden': true }, h('i'), h('i'), h('i')),
+          h('span', { className: 'tlv-term-title' }, title),
+          status),
+        h('div', { className: 'tlv-term-body', ref, onScroll, role: 'log' }, children));
+    }
+    function termStatus(block, t, ex) {
+      if (!isSettled(block)) {
+        return h(Pill, { tone: 'live' }, h(Spin), t(block.phase === 'preparing' ? 'preparing' : 'running'), ' ', h(Elapsed, { since: block.time }));
+      }
+      const dur = block.callTime ? h('span', { className: 'tlv-pill-sub' }, fmtDur(block.time - block.callTime)) : null;
+      if (ex && ex.signal) return h(Pill, { tone: 'bad' }, t('signal', { n: ex.signal }), dur);
+      if (ex) return h(Pill, { tone: ex.bad ? 'bad' : 'good' }, t('exit', { n: ex.code === null ? '?' : ex.code }), dur);
+      return h(Pill, { tone: block.isError ? 'bad' : 'good' }, t(block.isError ? 'failed' : 'done'), dur);
+    }
+    function OutputLines({ text, isErr, t }) {
+      const { lines, more } = tailLines(text, MAX_LINES);
+      return [
+        more ? h('div', { key: 'c', className: 'tlv-term-line tlv-dim' }, `… ${t('hiddenAbove', { n: fmtNum(more) })}`) : null,
+        h('div', { key: 'o', className: cx('tlv-term-out', isErr && 'is-err') }, lines.join('\n')),
+      ];
+    }
+
+    function ShellView({ block, t }) {
+      const name = toolName(block).toLowerCase();
+      const isPs = /pwsh|powershell/.test(name);
+      const cmdKey = name === 'terminal_send' ? 'text' : 'command';
+      const cmd = aText(block, cmdKey) || '';
+      const cmdDone = aDone(block, cmdKey);
+      const settled = isSettled(block);
+      const meta = settled && block.meta && typeof block.meta === 'object' ? block.meta : {};
+      const cwd = (typeof meta.cwd === 'string' && meta.cwd) || aText(block, 'workdir') || '';
+      const bg = aValue(block, 'run_in_background') === true;
+      const ex = settled ? shellExit(block) : null;
+      const output = ex ? ex.output.replace(/\s+$/, '') : '';
+      const outTail = useMemo(() => tailLines(output, MAX_LINES), [output]);
+      const tailText = outTail.lines.join('\n');
+      const shown = useReveal(block.callId, settled, tailText.length);
+      const prompt = isPs ? `PS ${cwd || '~'}>` : `${cwd ? shortPath(cwd, 28) : '~'} $`;
+      const cmdTail = tailLines(cmd, 24);
+      const cmdLines = cmdTail.lines;
+      const typing = shown < tailText.length;
+      const title = `${isPs ? 'pwsh' : (name === 'terminal_send' ? 'terminal' : 'bash')}${cwd ? ' — ' + shortPath(cwd, 48) : ''}`;
+      const status = settled && bg && !ex.bad ? h(Pill, { tone: 'neutral' }, t('background')) : termStatus(block, t, ex);
+      return h(TermFrame, { title, status },
+        cmdTail.more ? h('div', { className: 'tlv-term-line tlv-dim' }, `… ${t('hiddenAbove', { n: fmtNum(cmdTail.more) })}`) : null,
+        cmdLines.map((line, i) => h('div', { key: 'c' + i, className: 'tlv-term-line' },
+          i === 0 && !cmdTail.more ? h('span', { className: 'tlv-prompt' }, prompt + ' ') : h('span', { className: 'tlv-prompt tlv-dim' }, '>> '),
+          hlShell(line, i === 0 && !cmdTail.more),
+          !cmdDone && i === cmdLines.length - 1 ? h('span', { className: 'tlv-cursor' }) : null)),
+        !settled && cmdDone ? h('div', { className: 'tlv-term-line tlv-dim' }, h(Spin), ' ', t('waitingOutput'), ' ', h('span', { className: 'tlv-cursor' })) : null,
+        settled && output && outTail.more ? h('div', { className: 'tlv-term-line tlv-dim' }, `… ${t('hiddenAbove', { n: fmtNum(outTail.more) })}`) : null,
+        settled && output ? h('div', { className: cx('tlv-term-out', block.isError && 'is-err') }, tailText.slice(0, shown)) : null,
+        settled && !typing ? h('div', { className: 'tlv-term-line tlv-term-end' }, h('span', { className: 'tlv-prompt' }, prompt + ' '), h('span', { className: 'tlv-cursor' })) : null);
+    }
+
+    // Terminal-like tools without a typed command (terminal_*, job_*).
+    function TermToolView({ block, t }) {
+      const name = toolName(block);
+      const settled = isSettled(block);
+      const args = aKeys(block).map((k) => {
+        const v = aAny(block, k);
+        if (v === undefined || typeof v === 'object') return null;
+        const s = String(v).length > 80 ? String(v).slice(0, 80) + '…' : String(v);
+        return `--${k} ${/\s/.test(s) ? JSON.stringify(s) : s}`;
+      }).filter(Boolean).join(' ');
+      const text = settled ? (resultText(block) || '').replace(/\s+$/, '') : '';
+      const sid = aText(block, 'sessionId') || aText(block, 'job_id') || aText(block, 'id') || '';
+      return h(TermFrame, { title: `${name}${sid ? ' — ' + sid.slice(0, 24) : ''}`, status: termStatus(block, t, null) },
+        h('div', { className: 'tlv-term-line' }, h('span', { className: 'tlv-prompt' }, '❯ '), hlShell(`${name} ${args}`.trim(), true)),
+        !settled ? h('div', { className: 'tlv-term-line tlv-dim' }, h(Spin), ' ', t('pending'), ' ', h('span', { className: 'tlv-cursor' })) : null,
+        settled && text ? h(OutputLines, { text, isErr: block.isError, t }) : null,
+        settled ? h('div', { className: 'tlv-term-line tlv-term-end' }, h('span', { className: 'tlv-prompt' }, '❯ '), h('span', { className: 'tlv-cursor' })) : null);
+    }
+
+    // ==================================================================
+    // Editor views
+    // ==================================================================
+    function CodeLines({ lines, startNo, lang, caret }) {
+      return lines.map((line, i) => {
+        const no = startNo + i;
+        const isLast = i === lines.length - 1;
+        return h('div', { key: no, className: 'tlv-ln', 'data-active': caret && isLast ? '' : undefined },
+          h('span', { className: 'tlv-ln-no' }, no),
+          h('span', { className: 'tlv-ln-tx' }, hl(line, lang), caret && isLast ? h('span', { className: 'tlv-caret' }) : null));
+      });
+    }
+    function EditorFrame({ path, label, pathPending, badge, children, status }) {
+      return h('div', { className: 'tlv-stage tlv-ed' },
+        h('div', { className: 'tlv-ed-tabs' },
+          h('div', { className: 'tlv-ed-tab' },
+            h('span', { className: 'tlv-ext', style: { background: extColor(path) }, 'aria-hidden': true }),
+            h('span', { className: cx('tlv-ed-name', pathPending && 'is-pending') }, label || basename(path) || '—'),
+            badge),
+          h('div', { className: 'tlv-ed-crumb', title: path }, shortPath(path, 70))),
+        children,
+        h('div', { className: 'tlv-ed-status' }, status));
+    }
+
+    function codeSource(block, kind) {
+      switch (kind) {
+        case 'write': {
+          const key = aHas(block, 'file_text') ? 'file_text' : 'content';
+          const path = pickText(block, ['file_path', 'path']) || '';
+          return { path, label: basename(path), key, text: aText(block, key) };
+        }
+        case 'workflow': {
+          const meta = aValue(block, 'meta');
+          const name = meta && typeof meta.name === 'string' ? meta.name : 'workflow';
+          return { path: `${name}.js`, label: `${name}.js`, key: 'script', text: aText(block, 'script') };
+        }
+        case 'a2ui': {
+          const title = aText(block, 'title') || 'surface';
+          return { path: 'surface.a2ui', label: title, key: 'ui', text: aText(block, 'ui') };
+        }
+        case 'genui': {
+          const key = 'spec';
+          let text = aText(block, key);
+          if (text === undefined) {
+            const v = aValue(block, key);
+            if (v !== undefined) text = JSON.stringify(v, null, 2);
+          } else {
+            const parsed = aDone(block, key) ? tryJson(text) : undefined;
+            if (parsed !== undefined) text = JSON.stringify(parsed, null, 2);
+          }
+          return { path: 'genui.json', label: aText(block, 'title') || 'genui.json', key, text };
+        }
+        case 'cordis': {
+          const key = ['code', 'source', 'script', 'program'].find((k) => aHas(block, k)) || 'code';
+          const name = aText(block, 'name') || aText(block, 'id') || 'plugin';
+          return { path: `${name}.js`, label: `${name}.js`, key, text: aText(block, key) };
+        }
+        default: return { path: '', label: '', key: 'content', text: '' };
+      }
+    }
+
+    function CodeView({ block, t, kind }) {
+      const src = codeSource(block, kind);
+      const content = src.text || '';
+      const settled = isSettled(block);
+      const streaming = !settled && !aDone(block, src.key);
+      // Only the newest lines are rendered; the total comes from a newline count.
+      const tail = tailLines(content.replace(/\r\n/g, '\n'), Math.round(MAX_LINES * 0.6));
+      const lines = tail.lines;
+      if (!streaming && lines.length > 1 && lines[lines.length - 1] === '') lines.pop();
+      const total = content === '' ? 0 : tail.more + lines.length;
+      const start = total - lines.length;
+      const lang = src.path ? langOf(src.path) : guessLang(content);
+      const [ref, onScroll] = useStickBottom();
+      const isWrite = kind === 'write';
+      const label = src.label || (isWrite ? t('untitled') : '');
+      const state = settled ? (block.isError ? t('failed') : (isWrite ? t('written') : t('done'))) : (isWrite ? t('writing') : t('streaming'));
+      return h(EditorFrame, {
+        path: src.path, label, pathPending: isWrite && !src.path,
+        badge: !settled ? h('span', { className: 'tlv-dirty', 'aria-hidden': true }) : null,
+        status: [
+          h('span', { key: 's', 'data-tone': settled ? (block.isError ? 'bad' : 'good') : 'live' }, state),
+          h('span', { key: 'l' }, t('lines', { n: fmtNum(total) })),
+          h('span', { key: 'c' }, t('charsLong', { n: fmtNum(content.length) })),
+          h('span', { key: 'g', className: 'tlv-grow' }),
+          h('span', { key: 'x' }, (extOf(src.path) || 'text').toUpperCase()),
+          h('span', { key: 'u' }, 'UTF-8'),
+        ],
+      },
+      h('div', { className: 'tlv-ed-code', ref, onScroll },
+        total === 0
+          ? h('div', { className: 'tlv-ln', 'data-active': '' }, h('span', { className: 'tlv-ln-no' }, 1), h('span', { className: 'tlv-ln-tx' }, ' ', h('span', { className: 'tlv-caret' })))
+          : h(CodeLines, { lines, startNo: start + 1, lang, caret: streaming })));
+    }
+
+    // Parses only the first MAX_LINES numbered rows and reads the total from
+    // the reader's trailer, e.g. "(End of file - total 32 lines)".
+    function parseReadResult(text) {
+      const s = String(text || '');
+      const rows = [];
+      const { lines } = headLines(s, MAX_LINES + 8);
+      for (const line of lines) {
+        const m = /^(\d+): ?(.*)$/.exec(line);
+        if (m) rows.push({ no: Number(m[1]), text: m[2].length > 400 ? m[2].slice(0, 400) + '…' : m[2] });
+        if (rows.length >= MAX_LINES) break;
+      }
+      const trailer = s.slice(-200);
+      const tm = /total (\d+) lines|of (\d+)\./.exec(trailer);
+      const total = tm ? Number(tm[1] || tm[2]) : 0;
+      const sm = /Showing lines (\d+)-(\d+)/.exec(trailer);
+      const lastShown = sm ? Number(sm[2]) : (tm && tm[1] ? Number(tm[1]) : 0);
+      return { rows, total, lastShown };
+    }
+    function ReadView({ block, t }) {
+      const path = pickText(block, ['file_path', 'path']) || '';
+      const settled = isSettled(block);
+      const text = settled ? resultText(block) || '' : '';
+      const parsed = useMemo(() => parseReadResult(text), [text]);
+      const rows = parsed.rows;
+      const lang = langOf(path);
+      const status = [];
+      if (!settled) status.push(h('span', { key: 's', 'data-tone': 'live' }, t('opening')));
+      else if (block.isError) status.push(h('span', { key: 's', 'data-tone': 'bad' }, t('failed')));
+      else {
+        status.push(h('span', { key: 's', 'data-tone': 'good' }, t('readonly')));
+        if (rows.length) status.push(h('span', { key: 'r' }, t('range', { a: rows[0].no, b: parsed.lastShown || rows[rows.length - 1].no })));
+        if (parsed.total) status.push(h('span', { key: 't' }, t('lines', { n: fmtNum(parsed.total) })));
+      }
+      status.push(h('span', { key: 'g', className: 'tlv-grow' }), h('span', { key: 'x' }, (extOf(path) || 'text').toUpperCase()));
+      const lastRow = rows.length ? rows[rows.length - 1].no : 0;
+      const hidden = parsed.lastShown > lastRow ? parsed.lastShown - lastRow : 0;
+      let body;
+      if (!settled) {
+        body = h('div', { className: 'tlv-ed-code' }, [72, 54, 88, 40, 64, 80, 36].map((w, i) => h('div', { key: i, className: 'tlv-ln' },
+          h('span', { className: 'tlv-ln-no' }, i + 1), h('span', { className: 'tlv-skel-bar', style: { width: w + '%' } }))));
+      } else if (rows.length) {
+        body = h('div', { className: 'tlv-ed-code' }, rows.map((r) => h('div', { key: r.no, className: 'tlv-ln' },
+          h('span', { className: 'tlv-ln-no' }, r.no), h('span', { className: 'tlv-ln-tx' }, hl(r.text, lang)))),
+          hidden ? h('div', { className: 'tlv-more' }, `⋯ ${t('hiddenBelow', { n: fmtNum(hidden) })}`) : null);
+      } else {
+        body = h('div', { className: 'tlv-ed-code tlv-raw' }, text.slice(0, MAX_CHARS) || t('empty'));
+      }
+      return h(EditorFrame, { path, badge: h('span', { className: 'tlv-ro' }, h(Icon, { name: 'lock', size: 11 })), status }, body);
+    }
+
+    // ==================================================================
+    // Diff view
+    // ==================================================================
+    function gapLabel(op) { return op.text !== undefined ? '@@ ' + op.text : `⋯ ${op.label || ''}`; }
+    // Bound rendered diff rows: keep the newest rows while the replacement
+    // streams, the first rows once settled.
+    function capOps(ops, fromEnd, t) {
+      const limit = MAX_LINES * 2;
+      if (ops.length <= limit) return ops;
+      const hidden = ops.length - limit;
+      const note = { t: 'gap', label: t(fromEnd ? 'hiddenAbove' : 'hiddenBelow', { n: fmtNum(hidden) }) };
+      return fromEnd ? [note].concat(ops.slice(-limit)) : ops.slice(0, limit).concat([note]);
+    }
+    function DiffRowsUnified({ ops }) {
+      return ops.map((op, i) => {
+        if (op.t === 'gap') return h('div', { key: i, className: 'tlv-dgap', 'data-file': op.file ? '' : undefined }, gapLabel(op));
+        return h('div', { key: i, className: 'tlv-dr', 'data-t': op.t },
+          h('span', { className: 'tlv-dr-no' }, op.t !== '+' && op.o ? op.o : ''),
+          h('span', { className: 'tlv-dr-no' }, op.t !== '-' && op.n ? op.n : ''),
+          h('span', { className: 'tlv-dr-sg' }, op.t === '=' ? ' ' : (op.t === '-' ? '−' : '+')),
+          h('span', { className: 'tlv-dr-tx' }, withMark(op.text, op.mark, op.t === '+' ? 'tlv-chg-add' : 'tlv-chg-del')));
+      });
+    }
+    function DiffRowsSplit({ ops }) {
+      const rows = splitRows(ops);
+      const side = (op, which) => {
+        if (!op) return h('div', { className: 'tlv-sr', 'data-t': 'void' }, h('span', { className: 'tlv-dr-no' }), h('span', { className: 'tlv-dr-tx' }, ' '));
+        const t2 = op.t === '=' ? '=' : (which === 'l' ? '-' : '+');
+        const no = which === 'l' ? op.o : op.n;
+        return h('div', { className: 'tlv-sr', 'data-t': t2 },
+          h('span', { className: 'tlv-dr-no' }, no || ''),
+          h('span', { className: 'tlv-dr-tx' }, op.t === '=' ? (op.text === '' ? ' ' : op.text) : withMark(op.text, op.mark, which === 'l' ? 'tlv-chg-del' : 'tlv-chg-add')));
+      };
+      return rows.map((r, i) => (r.gap
+        ? h('div', { key: i, className: 'tlv-dgap', 'data-file': r.gap.file ? '' : undefined }, gapLabel(r.gap))
+        : h('div', { key: i, className: 'tlv-split-row' }, side(r.l, 'l'), side(r.r, 'r'))));
+    }
+
+    function DiffView({ block, t, mode, setMode }) {
+      const name = toolName(block).toLowerCase();
+      const settled = isSettled(block);
+      const isPatch = name === 'apply_patch';
+      const path = isPatch ? '' : (pickText(block, ['file_path', 'path']) || '');
+      const oldKey = aHas(block, 'old_str') ? 'old_str' : 'old_string';
+      const newKey = aHas(block, 'new_str') ? 'new_str' : 'new_string';
+      const oldText = isPatch ? '' : (aText(block, oldKey) || '');
+      const newHas = isPatch ? true : aHas(block, newKey);
+      const newText = isPatch ? '' : (aText(block, newKey) || '');
+      const newStreaming = !isPatch && !settled && !aDone(block, newKey);
+      const patchText = isPatch ? (pickText(block, ['input', 'patch']) || '') : '';
+      const replaceAll = aValue(block, 'replace_all') === true;
+
+      const data = useMemo(() => {
+        if (isPatch) {
+          const files = parsePatch(patchText);
+          const ops = [];
+          let add = 0;
+          let del = 0;
+          for (const f of files) {
+            ops.push({ t: 'gap', file: true, label: `${f.op === 'Add' ? '+ ' : f.op === 'Delete' ? '− ' : ''}${f.path}${f.moveTo ? ' → ' + f.moveTo : ''}` });
+            for (const op of f.ops) { if (op.t === '+') add++; if (op.t === '-') del++; ops.push(op); }
+          }
+          return { ops: capOps(markPairs(ops), false, t), add, del, files };
+        }
+        // The replacement has not started: show the original as context, not as deletions.
+        if (!newHas) return { ops: capOps(splitLines(oldText).map((x, i) => ({ t: '=', o: i + 1, n: i + 1, text: x })), false, t), add: 0, del: 0, files: null, locating: true };
+        let ops = diffLines(splitLines(oldText), splitLines(newText));
+        if (newStreaming) {
+          let k = ops.length;
+          while (k > 0 && ops[k - 1].t === '-') k--;
+          if (k > 0) ops = ops.slice(0, k);
+        }
+        let add = 0;
+        let del = 0;
+        for (const op of ops) { if (op.t === '+') add++; else if (op.t === '-') del++; }
+        const hunks = hunkify(markPairs(ops), 3).map((op) => (op.t === 'gap' ? Object.assign({}, op, { label: t('unchanged', { n: op.count }) }) : op));
+        return { ops: capOps(hunks, newStreaming, t), add, del, files: null };
+      }, [isPatch, patchText, oldText, newText, newHas, newStreaming, t]);
+
+      const [ref, onScroll] = useStickBottom();
+      const title = isPatch ? (data.files.length === 1 ? data.files[0].path : data.files.map((f) => basename(f.path)).join(', ')) : path;
+      const state = settled ? (block.isError ? t('failed') : t('edited')) : t('editing');
+      return h('div', { className: 'tlv-stage tlv-ed tlv-diff' },
+        h('div', { className: 'tlv-diff-head' },
+          h('span', { className: 'tlv-ext', style: { background: extColor(title) }, 'aria-hidden': true }),
+          h('span', { className: 'tlv-ed-name', title }, isPatch ? title : basename(title)),
+          !isPatch && path ? h('span', { className: 'tlv-ed-crumb-inline', title: path }, shortPath(path, 48)) : null,
+          h('span', { className: 'tlv-stat' },
+            h('span', { className: 'tlv-stat-add' }, '+' + data.add), h('span', { className: 'tlv-stat-del' }, '−' + data.del),
+            h('span', { className: 'tlv-stat-bar', 'aria-hidden': true }, [0, 1, 2, 3, 4].map((i) => {
+              const total = data.add + data.del;
+              const adds = total ? Math.round((data.add / total) * 5) : 0;
+              return h('i', { key: i, 'data-k': total === 0 ? 'n' : (i < adds ? 'a' : 'd') });
+            }))),
+          replaceAll ? h(Pill, { tone: 'neutral' }, t('replaceAll')) : null,
+          h('span', { className: 'tlv-diff-state', 'data-tone': settled ? (block.isError ? 'bad' : 'good') : 'live' }, !settled ? h(Spin) : null, state),
+          h('div', { className: 'tlv-seg', role: 'group', 'aria-label': t('diffMode') },
+            ['unified', 'split'].map((m) => h('button', { key: m, type: 'button', 'aria-pressed': mode === m, onClick: () => setMode(m) }, t(m))))),
+        data.locating ? h('div', { className: 'tlv-diff-note' }, h(Spin), ' ', t('locating')) : null,
+        h('div', { className: cx('tlv-diff-body', mode === 'split' && 'is-split'), ref, onScroll },
+          mode === 'split' ? h(DiffRowsSplit, { ops: data.ops }) : h(DiffRowsUnified, { ops: data.ops }),
+          newStreaming && newHas ? h('div', { className: 'tlv-dr', 'data-t': '+' },
+            h('span', { className: 'tlv-dr-no' }), h('span', { className: 'tlv-dr-no' }), h('span', { className: 'tlv-dr-sg' }, '+'),
+            h('span', { className: 'tlv-dr-tx' }, h('span', { className: 'tlv-caret' }))) : null));
+    }
+
+    // ==================================================================
+    // Thinking
+    // ==================================================================
+    function Brain({ running }) {
+      const dots = [[22, 24], [27, 34], [21, 44], [42, 24], [37, 34], [43, 44], [32, 18], [32, 48]];
+      const links = [[0, 1], [1, 2], [3, 4], [4, 5], [6, 0], [6, 3], [1, 4], [2, 7], [5, 7]];
+      return h('svg', { className: cx('tlv-brain-svg', running && 'is-live'), viewBox: '0 0 64 64', width: 76, height: 76, 'aria-hidden': true },
+        h('path', { className: 'tlv-brain-shell', d: 'M31 12c-6-3-14-1-16 6-6 1-9 8-6 13-4 5-1 13 5 14 1 6 8 10 14 7 1 2 3 2 3 0zM33 12c6-3 14-1 16 6 6 1 9 8 6 13 4 5 1 13-5 14-1 6-8 10-14 7-1 2-3 2-3 0z' }),
+        h('path', { className: 'tlv-brain-fold', d: 'M15 18c5 1 7 5 5 9M9 31c5-1 9 2 9 6M14 45c4-3 9-2 10-6M24 13c1 5 4 7 7 8M49 18c-5 1-7 5-5 9M55 31c-5-1-9 2-9 6M50 45c-4-3-9-2-10-6M40 13c-1 5-4 7-7 8' }),
+        links.map(([a, b], i) => h('line', { key: 'l' + i, className: 'tlv-syn', x1: dots[a][0], y1: dots[a][1], x2: dots[b][0], y2: dots[b][1], style: { animationDelay: (i * 0.23).toFixed(2) + 's' } })),
+        dots.map(([x, y], i) => h('circle', { key: 'd' + i, className: 'tlv-neuron', cx: x, cy: y, r: 1.9, style: { animationDelay: (i * 0.31).toFixed(2) + 's' } })));
+    }
+    function ThinkView({ item, t }) {
+      const kind = item.type;
+      const text = item.text || '';
+      const tail = text.length > 1600 ? text.slice(-1600) : text;
+      const cut = Math.max(tail.lastIndexOf('\n'), tail.lastIndexOf('。'), tail.lastIndexOf('. '));
+      const head = cut > 0 ? tail.slice(0, cut + 1) : '';
+      const fresh = cut > 0 ? tail.slice(cut + 1) : tail;
+      const label = kind === 'reply' ? t('replying') : t('thinking');
+      return h('div', { className: cx('tlv-stage tlv-think', kind === 'reply' && 'is-reply') },
+        h('div', { className: 'tlv-think-art' },
+          kind === 'reply' ? h('div', { className: 'tlv-quill' }, h(Icon, { name: 'quill', size: 40 })) : h(Brain, { running: item.running }),
+          h('div', { className: 'tlv-think-label' }, h('span', { className: 'tlv-shimmer' }, label)),
+          text ? h('div', { className: 'tlv-think-count' }, t('chars', { n: fmtNum(text.length) })) : null),
+        h('div', { className: 'tlv-think-text' },
+          kind === 'waiting'
+            ? h('div', { className: 'tlv-think-wait' }, [86, 64, 74].map((w, i) => h('span', { key: i, className: 'tlv-skel-bar', style: { width: w + '%', animationDelay: (i * 0.18) + 's' } })), h('div', { className: 'tlv-dim' }, t('warming')))
+            : h('div', { className: 'tlv-think-flow' },
+              head ? h('span', { className: 'tlv-think-old' }, head) : null,
+              h('span', { className: 'tlv-think-new' }, fresh),
+              h('span', { className: 'tlv-caret' }))));
+    }
+
+    // ==================================================================
+    // Search / web
+    // ==================================================================
+    function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+    function highlightHits(line, re, k) {
+      if (!re) return line;
+      const out = [];
+      let last = 0;
+      let m;
+      let i = 0;
+      re.lastIndex = 0;
+      while ((m = re.exec(line)) !== null && i < 20) {
+        if (m[0].length === 0) { re.lastIndex++; continue; }
+        if (m.index > last) out.push(line.slice(last, m.index));
+        out.push(h('mark', { key: k + ':' + i++, className: 'tlv-hit' }, m[0]));
+        last = re.lastIndex;
+      }
+      if (last < line.length) out.push(line.slice(last));
+      return out.length ? out : line;
+    }
+    function SearchView({ block, t }) {
+      const name = toolName(block).toLowerCase();
+      const query = pickText(block, ['pattern', 'query', 'symbol']) || '';
+      const queryKey = ['pattern', 'query', 'symbol'].find((k) => aHas(block, k)) || 'pattern';
+      const chips = ['include', 'path', 'operation', 'file_path', 'scope'].map((k) => [k, aText(block, k)]).filter(([, v]) => v);
+      const settled = isSettled(block);
+      const text = settled ? resultText(block) || '' : '';
+      const re = useMemo(() => {
+        if (!query || name === 'glob') return null;
+        try { return new RegExp(name === 'grep' ? query : escapeRe(query), 'gi'); } catch { try { return new RegExp(escapeRe(query), 'gi'); } catch { return null; } }
+      }, [name, query]);
+      const head = useMemo(() => headLines(text, MAX_LINES), [text]);
+      const lines = head.lines;
+      return h('div', { className: 'tlv-stage tlv-panel tlv-search' },
+        h('div', { className: 'tlv-sbar' },
+          h(Icon, { name: 'search', size: 14 }),
+          h('span', { className: 'tlv-sbar-q' }, query || '…', !aDone(block, queryKey) ? h('span', { className: 'tlv-caret' }) : null),
+          chips.slice(0, 2).map(([k, v]) => h('span', { key: k, className: 'tlv-chip', title: v }, shortPath(v, 30))),
+          h(StatePill, { block, t })),
+        h('div', { className: 'tlv-sres' },
+          !settled ? h('div', { className: 'tlv-empty' }, h(Spin), ' ', t('searching'))
+            : text.trim() === '' ? h('div', { className: 'tlv-empty' }, t('noResult'))
+              : lines.map((line, i) => {
+                const isFile = line.trim() !== '' && !/^\s/.test(line) && !/^(Found|No) /.test(line)
+                  && (name === 'glob' || /[\\/]|\.[A-Za-z0-9]+:?$/.test(line));
+                const lm = /^(\s+Line \d+:)(.*)$/.exec(line);
+                if (lm) return h('div', { key: i, className: 'tlv-sline' }, h('span', { className: 'tlv-dim' }, lm[1]), highlightHits(lm[2], re, i));
+                return h('div', { key: i, className: cx('tlv-sline', isFile && 'is-file', /^(Found|No) /.test(line) && 'tlv-dim') },
+                  isFile ? h('span', { className: 'tlv-ext', style: { background: extColor(line.replace(/:$/, '')) } }) : null,
+                  line === '' ? ' ' : (isFile ? line : highlightHits(line.length > 300 ? line.slice(0, 300) + '…' : line, re, i)));
+              }).concat(head.more ? [h('div', { key: 'more', className: 'tlv-more' }, `⋯ ${t('hiddenBelow', { n: fmtNum(head.more) })}`)] : [])));
+    }
+
+    function parseLinks(text) {
+      const out = [];
+      const seen = new Set();
+      const md = /\[([^\]]{1,200})\]\((https?:\/\/[^)\s]+)\)/g;
+      let m;
+      while ((m = md.exec(text)) !== null && out.length < 12) {
+        if (seen.has(m[2])) continue;
+        seen.add(m[2]);
+        out.push({ title: m[1], url: m[2] });
+      }
+      if (out.length === 0) {
+        const parsed = tryJson(text);
+        const arr = Array.isArray(parsed) ? parsed : (parsed && (parsed.results || parsed.items || parsed.data));
+        if (Array.isArray(arr)) {
+          for (const r of arr) {
+            if (!r || typeof r !== 'object') continue;
+            const url = r.url || r.link || r.href;
+            if (typeof url !== 'string' || seen.has(url)) continue;
+            seen.add(url);
+            out.push({ title: String(r.title || r.name || url), url, snippet: typeof r.snippet === 'string' ? r.snippet : (typeof r.description === 'string' ? r.description : '') });
+            if (out.length >= 12) break;
+          }
+        }
+      }
+      if (out.length === 0) {
+        const lines = text.split('\n');
+        for (let i = 0; i < lines.length && out.length < 12; i++) {
+          const u = /(https?:\/\/[^\s)"'>\]]+)/.exec(lines[i]);
+          if (!u || seen.has(u[1])) continue;
+          seen.add(u[1]);
+          let title = lines[i].slice(0, u.index).replace(/^[\s\-*\d.)#]+/, '').replace(/[:\-–|\s]+$/, '').trim();
+          if (!title && i > 0) title = lines[i - 1].replace(/^[\s\-*\d.)#]+/, '').trim();
+          let snippet = (lines[i + 1] || '').trim();
+          if (/https?:\/\//.test(snippet)) snippet = '';
+          out.push({ title: title || u[1], url: u[1], snippet });
+        }
+      }
+      return out;
+    }
+    function WebView({ block, t }) {
+      const url = pickText(block, ['url']);
+      const qs = aValue(block, 'queries');
+      const query = pickText(block, ['query']) || (Array.isArray(qs) ? qs.join(' · ') : '');
+      const settled = isSettled(block);
+      const text = settled ? resultText(block) || '' : '';
+      const links = useMemo(() => (url ? [] : parseLinks(text.slice(0, 30000))), [url, text]);
+      let host = '';
+      if (url) { try { host = new URL(url).host; } catch { host = url; } }
+      const hostAt = url ? url.indexOf(host) : -1;
+      return h('div', { className: 'tlv-stage tlv-panel tlv-web' },
+        h('div', { className: 'tlv-web-bar' },
+          h('span', { className: 'tlv-dots is-soft', 'aria-hidden': true }, h('i'), h('i'), h('i')),
+          h('div', { className: 'tlv-addr' },
+            h(Icon, { name: url ? 'lock' : 'search', size: 12 }),
+            url ? h('span', { className: 'tlv-addr-url' }, hostAt >= 0 ? url.slice(0, hostAt) : '', h('b', null, host), hostAt >= 0 ? url.slice(hostAt + host.length) : '')
+              : h('span', { className: 'tlv-addr-url is-q' }, query || '…'),
+            !settled ? h('span', { className: 'tlv-addr-load' }) : null),
+          h(StatePill, { block, t })),
+        h('div', { className: 'tlv-web-body' },
+          !settled ? h('div', { className: 'tlv-web-skel' }, [92, 70, 84].map((w, i) => h('div', { key: i, className: 'tlv-res' },
+            h('span', { className: 'tlv-skel-bar', style: { width: '30%' } }), h('span', { className: 'tlv-skel-bar is-tall', style: { width: w + '%' } }))))
+            : block.isError ? h('div', { className: 'tlv-raw is-err' }, clipText(text))
+              : links.length ? links.map((l, i) => {
+                let lh = '';
+                try { lh = new URL(l.url).host; } catch { lh = l.url; }
+                return h('div', { key: i, className: 'tlv-res' },
+                  h('div', { className: 'tlv-res-host' }, h('span', { className: 'tlv-fav' }, (lh.replace(/^www\./, '')[0] || '?').toUpperCase()), lh),
+                  h('div', { className: 'tlv-res-title' }, l.title),
+                  l.snippet ? h('div', { className: 'tlv-res-snip' }, l.snippet) : null);
+              })
+                : h('div', { className: 'tlv-doc' }, text.slice(0, MAX_CHARS) || t('noResult'), text.length > MAX_CHARS ? h('div', { className: 'tlv-more' }, '⋯') : null)));
+    }
+
+    // ==================================================================
+    // Agents, todos, questions, files, images
+    // ==================================================================
+    // Animated agent glyph: a core with orbiting satellites and a pulse ring.
+    function AgentGlyph({ state }) {
+      return h('svg', { className: cx('tlv-agent-glyph', 'is-' + state), viewBox: '0 0 96 96', width: 84, height: 84, 'aria-hidden': true },
+        h('defs', null,
+          h('radialGradient', { id: 'tlvAgCore', cx: '38%', cy: '32%', r: '75%' },
+            h('stop', { offset: '0%', stopColor: '#b7a2ff' }),
+            h('stop', { offset: '55%', stopColor: '#7c5cd6' }),
+            h('stop', { offset: '100%', stopColor: '#4b33a8' })),
+          h('linearGradient', { id: 'tlvAgArc', x1: '0', y1: '0', x2: '1', y2: '1' },
+            h('stop', { offset: '0%', stopColor: '#7c5cd6', stopOpacity: '0' }),
+            h('stop', { offset: '100%', stopColor: '#a58bff' }))),
+        h('circle', { className: 'tlv-ag-pulse', cx: 48, cy: 48, r: 22 }),
+        h('ellipse', { className: 'tlv-ag-track', cx: 48, cy: 48, rx: 40, ry: 15, transform: 'rotate(-28 48 48)' }),
+        h('ellipse', { className: 'tlv-ag-track', cx: 48, cy: 48, rx: 40, ry: 15, transform: 'rotate(32 48 48)' }),
+        h('circle', { className: 'tlv-ag-arc', cx: 48, cy: 48, r: 31 }),
+        h('g', { className: 'tlv-ag-sat s1' }, h('circle', { cx: 88, cy: 48, r: 3.6 })),
+        h('g', { className: 'tlv-ag-sat s2' }, h('circle', { cx: 8, cy: 48, r: 2.6 })),
+        h('circle', { className: 'tlv-ag-core', cx: 48, cy: 48, r: 17 }),
+        h('rect', { x: 39.5, y: 41, width: 17, height: 13, rx: 4, fill: 'none', stroke: '#fff', strokeWidth: 1.8 }),
+        h('path', { d: 'M48 37.5v3.5', stroke: '#fff', strokeWidth: 1.8, strokeLinecap: 'round' }),
+        h('circle', { className: 'tlv-ag-eye', cx: 44.5, cy: 47.5, r: 1.5, fill: '#fff' }),
+        h('circle', { className: 'tlv-ag-eye', cx: 51.5, cy: 47.5, r: 1.5, fill: '#fff' }),
+        state === 'done' ? h('g', { className: 'tlv-ag-badge' }, h('circle', { cx: 68, cy: 66, r: 9 }), h('path', { d: 'M63.8 66.2l2.9 2.9 5.4-6', fill: 'none', stroke: '#fff', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' })) : null,
+        state === 'error' ? h('g', { className: 'tlv-ag-badge is-bad' }, h('circle', { cx: 68, cy: 66, r: 9 }), h('path', { d: 'M64.5 62.5l7 7M71.5 62.5l-7 7', stroke: '#fff', strokeWidth: 2, strokeLinecap: 'round' })) : null);
+    }
+
+    // Long agent text: bounded, with a fade and a always-visible truncation pill.
+    function LongText({ text, t, isErr, tone }) {
+      const src = String(text || '');
+      const shown = clipText(src);
+      const cut = shown.length < src.length;
+      return h('div', { className: cx('tlv-msg', tone && 'is-' + tone, isErr && 'is-err', cut && 'is-cut') },
+        h('div', { className: 'tlv-msg-b' }, shown || t('empty')),
+        cut ? h('span', { className: 'tlv-msg-more' }, t('moreChars', { n: fmtNum(src.length - shown.length + 2) })) : null);
+    }
+
+    function parseSubagentReceipt(text) {
+      const out = {};
+      const m1 = /name[:：]\s*"?([\w.-]+)"?/i.exec(text) || /agent[- ]?\d+|^[a-z][\w-]{1,31}$/m.exec(text);
+      if (m1) out.name = m1[1] || m1[0];
+      return out;
+    }
+
+    function AgentView({ block, t }) {
+      const name = toolName(block).toLowerCase();
+      const settled = isSettled(block);
+      const desc = aText(block, 'description') || '';
+      const meta = settled && block.meta && typeof block.meta === 'object' ? block.meta : {};
+      const reply = settled ? resultText(block) || '' : '';
+      const agent = aText(block, 'name') || aText(block, 'agent') || (typeof meta.name === 'string' ? meta.name : '') || (settled ? parseSubagentReceipt(reply).name : '') || '';
+      const prompt = pickText(block, ['prompt', 'message', 'task']) || '';
+      const isLaunch = name === 'subagent' || name === 'subagent_fork' || name === 'spawn_teammate';
+      const background = isLaunch && settled && !block.isError && (meta.kind === 'activation' || /started|已启动|running in the background|independently managed/i.test(reply.slice(0, 400)));
+      const state = !settled ? 'live' : block.isError ? 'error' : background ? 'bg' : 'done';
+      const [ref, onScroll] = useStickBottom();
+      return h('div', { className: 'tlv-stage tlv-panel tlv-agent', 'data-state': state },
+        h('div', { className: 'tlv-agent-side' },
+          h(AgentGlyph, { state }),
+          agent ? h('div', { className: 'tlv-agent-name' }, '@' + agent) : null,
+          state === 'bg' ? h(Pill, { tone: 'live' }, h('span', { className: 'tlv-bg-dot' }), t('agentBg')) : h(StatePill, { block, t })),
+        h('div', { className: 'tlv-agent-main', ref, onScroll },
+          h('div', { className: 'tlv-agent-head' },
+            h('div', { className: 'tlv-agent-desc' }, desc || (name === 'send_message' && agent ? '→ @' + agent : t(isLaunch ? 'n.subagent' : 'n.send_message'))),
+            prompt ? h('span', { className: 'tlv-agent-len' }, t('charsLong', { n: fmtNum(prompt.length) })) : null),
+          prompt ? h('div', { className: 'tlv-thread' },
+            h('div', { className: 'tlv-thread-h' }, h('span', { className: 'tlv-thread-dot is-out' }), t('agentTask'),
+              h('span', { className: 'tlv-thread-n' }, t('charsLong', { n: fmtNum(prompt.length) }))),
+            h(LongText, { text: prompt, t, tone: 'out' })) : null,
+          settled ? h('div', { className: 'tlv-thread' },
+            h('div', { className: 'tlv-thread-h' }, h('span', { className: 'tlv-thread-dot is-in' }), t(background ? 'agentReceipt' : 'agentReply'),
+              h('span', { className: 'tlv-thread-n' }, t('charsLong', { n: fmtNum(reply.length) }))),
+            h(LongText, { text: reply, t, tone: 'in', isErr: block.isError })) : null));
+    }
+
+    // A background subagent reported back.
+    function AgentSettledView({ item, t }) {
+      const src = item.source || {};
+      const reason = src.stopReason;
+      const ok = !reason || reason === 'completed';
+      return h('div', { className: 'tlv-stage tlv-panel tlv-agent', 'data-state': ok ? 'done' : 'error' },
+        h('div', { className: 'tlv-agent-side' },
+          h(AgentGlyph, { state: ok ? 'done' : 'error' }),
+          h(Pill, { tone: ok ? 'good' : 'bad' }, ok ? h(Icon, { name: 'check', size: 11, stroke: 2 }) : null, t(ok ? 'agentDone' : 'agentEnded'))),
+        h('div', { className: 'tlv-agent-main' },
+          h('div', { className: 'tlv-agent-head' }, h('div', { className: 'tlv-agent-desc' }, src.summary || t('agentDone'))),
+          h('div', { className: 'tlv-thread' },
+            h('div', { className: 'tlv-thread-h' }, h('span', { className: 'tlv-thread-dot is-in' }), t('agentReply'),
+              h('span', { className: 'tlv-thread-n' }, t('charsLong', { n: fmtNum(item.text.length) }))),
+            h(LongText, { text: item.text, t, tone: 'in', isErr: !ok }))));
+    }
+
+    function TodoView({ block, t }) {
+      const todos = aValue(block, 'todos');
+      const list = Array.isArray(todos) ? todos : [];
+      const done = list.filter((x) => x && x.status === 'completed').length;
+      return h('div', { className: 'tlv-stage tlv-panel tlv-todo' },
+        h('div', { className: 'tlv-todo-head' },
+          h('span', { className: 'tlv-todo-ring', style: { '--p': list.length ? Math.round((done / list.length) * 100) : 0 } }),
+          h('span', { className: 'tlv-todo-count' }, `${done} / ${list.length || '…'}`),
+          h('span', { className: 'tlv-grow' }),
+          h(StatePill, { block, t })),
+        h('div', { className: 'tlv-todo-list' },
+          list.length === 0 ? h('div', { className: 'tlv-empty' }, h(Spin), ' ', t('loading'))
+            : list.map((x, i) => {
+              const st = x && x.status;
+              return h('div', { key: i, className: 'tlv-todo-row', 'data-s': st },
+                h('span', { className: 'tlv-check', 'aria-hidden': true }, st === 'completed' ? h(Icon, { name: 'check', size: 10, stroke: 2.4 }) : null),
+                h('span', { className: 'tlv-todo-tx' }, (x && x.content) || ''));
+            })));
+    }
+
+    function FilesView({ block, t }) {
+      const files = aValue(block, 'files');
+      const list = Array.isArray(files) ? files : [];
+      return h('div', { className: 'tlv-stage tlv-panel tlv-files' },
+        h('div', { className: 'tlv-q-head' }, h(Icon, { name: 'doc', size: 15 }), h('span', { className: 'tlv-q-title' }, t('files', { n: list.length || '…' })), h('span', { className: 'tlv-grow' }), h(StatePill, { block, t })),
+        h('div', { className: 'tlv-file-grid' }, list.map((f, i) => {
+          const p = (f && f.path) || '';
+          return h('div', { key: i, className: 'tlv-file' },
+            h('span', { className: 'tlv-file-badge', style: { background: extColor(p) } }, (extOf(p) || 'file').slice(0, 4).toUpperCase()),
+            h('div', { className: 'tlv-file-meta' }, h('div', { className: 'tlv-file-name' }, basename(p)), h('div', { className: 'tlv-file-desc' }, (f && f.description) || shortPath(p, 40))));
+        })));
+    }
+
+    // Resolves a durable image through the same Gateway-authorized, per-Session
+    // cached loader the chat transcript uses.
+    function useImageUrl(sessionId, attachment) {
+      const svc = uiConversationSvc;
+      const peek = () => {
+        try { return svc && sessionId && attachment ? svc.peekImageUrl(sessionId, attachment) : undefined; } catch { return undefined; }
+      };
+      const [url, setUrl] = useState(peek);
+      const [failed, setFailed] = useState(false);
+      const key = attachment ? attachment.attachmentId : '';
+      useEffect(() => {
+        setFailed(false);
+        if (!svc || !sessionId || !attachment) { setUrl(undefined); return undefined; }
+        const cached = peek();
+        if (cached) { setUrl(cached); return undefined; }
+        let alive = true;
+        Promise.resolve().then(() => svc.imageUrl(sessionId, attachment)).then(
+          (u) => { if (alive) setUrl(u); },
+          () => { if (alive) setFailed(true); },
+        );
+        return () => { alive = false; };
+      }, [sessionId, key]);
+      return { url, failed };
+    }
+    function firstImageRef(block) {
+      if (!isSettled(block)) return null;
+      for (const c of block.content || []) {
+        if (c && c.type === 'image' && c.attachment && typeof c.attachment.attachmentId === 'string') return c.attachment;
+      }
+      return null;
+    }
+    function fmtBytes(n) {
+      if (!(n > 0)) return '';
+      if (n < 1024) return n + ' B';
+      if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+      return (n / 1024 / 1024).toFixed(1) + ' MB';
+    }
+
+    function gcd(a, b) { return b ? gcd(b, a % b) : a; }
+    function aspectLabel(w, hgt) {
+      if (!w || !hgt) return '';
+      const known = [[1, 1], [4, 3], [3, 2], [16, 10], [16, 9], [21, 9], [3, 4], [2, 3], [9, 16]];
+      const r = w / hgt;
+      for (const [a, b] of known) if (Math.abs(r - a / b) < 0.015) return `${a}:${b}`;
+      const g = gcd(w, hgt);
+      return w / g <= 40 && hgt / g <= 40 ? `${w / g}:${hgt / g}` : r.toFixed(2) + ':1';
+    }
+    // A few dominant colours sampled from a downscaled copy; empty when the
+    // canvas cannot read the pixels.
+    function samplePalette(img) {
+      try {
+        const c = document.createElement('canvas');
+        const S = 28;
+        c.width = S; c.height = S;
+        const g = c.getContext('2d', { willReadFrequently: true });
+        g.drawImage(img, 0, 0, S, S);
+        const d = g.getImageData(0, 0, S, S).data;
+        const buckets = new Map();
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i + 3] < 128) continue;
+          const key = ((d[i] >> 5) << 6) | ((d[i + 1] >> 5) << 3) | (d[i + 2] >> 5);
+          const b = buckets.get(key) || { n: 0, r: 0, g: 0, b: 0 };
+          b.n++; b.r += d[i]; b.g += d[i + 1]; b.b += d[i + 2];
+          buckets.set(key, b);
+        }
+        const hex = (v) => Math.round(v).toString(16).padStart(2, '0');
+        return Array.from(buckets.values()).sort((a, b) => b.n - a.n).slice(0, 6)
+          .map((b) => ({ c: `#${hex(b.r / b.n)}${hex(b.g / b.n)}${hex(b.b / b.n)}`, p: b.n }));
+      } catch { return []; }
+    }
+
+    // Large preview that follows the thumbnail while the pointer rests on it.
+    function HoverPreview({ url, anchor, w, hgt, alt }) {
+      if (!anchor || !url || !ReactDOM || typeof ReactDOM.createPortal !== 'function') return null;
+      const r = anchor.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const maxW = Math.min(vw * 0.62, 960);
+      const maxH = Math.min(vh * 0.62, 720);
+      const scale = w && hgt ? Math.min(maxW / w, maxH / hgt, 2) : 1;
+      const pw = w && hgt ? Math.round(w * scale) : Math.round(maxW);
+      const ph = w && hgt ? Math.round(hgt * scale) : Math.round(maxH);
+      const left = Math.max(12, Math.min(vw - pw - 12, r.left + r.width / 2 - pw / 2));
+      const above = r.top - ph - 14 >= 12;
+      const top = above ? r.top - ph - 14 : Math.min(vh - ph - 12, r.bottom + 14);
+      return ReactDOM.createPortal(h('div', { className: 'tlv-zoom', style: { left: left + 'px', top: top + 'px', width: pw + 'px', height: ph + 'px' }, 'aria-hidden': true },
+        h('img', { src: url, alt: alt || '' })), document.body);
+    }
+
+    function ImageView({ block, t, sessionId }) {
+      const path = pickText(block, ['file_path', 'path']) || '';
+      const settled = isSettled(block);
+      const text = settled ? resultText(block) || '' : '';
+      const ref = firstImageRef(block);
+      const { url, failed } = useImageUrl(sessionId, ref);
+      const [loaded, setLoaded] = useState(false);
+      const [palette, setPalette] = useState([]);
+      const [natural, setNatural] = useState(null);
+      const [hoverEl, setHoverEl] = useState(null);
+      useEffect(() => { setLoaded(false); setPalette([]); setNatural(null); }, [url]);
+      const dimMatch = /(\d{2,5})\s*[×x]\s*(\d{2,5})/.exec(text);
+      const w = (ref && ref.width) || (natural && natural.w) || (dimMatch ? Number(dimMatch[1]) : 0);
+      const hgt = (ref && ref.height) || (natural && natural.h) || (dimMatch ? Number(dimMatch[2]) : 0);
+      const orig = ref && ref.originalDimensions;
+      const stored = ref && ref.mediaType ? String(ref.mediaType).replace('image/', '').toUpperCase() : '';
+      const srcExt = (extOf(path) || '').toUpperCase().replace('JPG', 'JPEG');
+      // The attachment store may normalize the source (a GIF becomes a still WEBP frame).
+      const fmt = srcExt || stored;
+      const converted = !!(stored && srcExt && stored !== srcExt);
+      const isGif = srcExt === 'GIF';
+      const showImg = !!url && !failed;
+      const count = settled ? resultImages(block) : 0;
+      const onLoad = (e) => {
+        const img = e.currentTarget;
+        setLoaded(true);
+        setNatural({ w: img.naturalWidth, h: img.naturalHeight });
+        setPalette(samplePalette(img));
+      };
+      const total = palette.reduce((s, x) => s + x.p, 0) || 1;
+      const spec = (label, value, sub) => h('div', { className: 'tlv-spec', title: sub || undefined },
+        h('div', { className: 'tlv-spec-l' }, label),
+        h('div', { className: 'tlv-spec-v' }, value || '—', sub ? h('span', { className: 'tlv-spec-s' }, sub) : null));
+      return h('div', { className: 'tlv-stage tlv-panel tlv-image' },
+        h('div', {
+          className: cx('tlv-photo', (!settled || (showImg && !loaded)) && 'is-loading', showImg && loaded && 'has-img'),
+          onMouseEnter: (e) => { if (showImg && loaded) setHoverEl(e.currentTarget); },
+          onMouseLeave: () => setHoverEl(null),
+        },
+          showImg ? h('img', { className: 'tlv-photo-img', src: url, alt: basename(path), 'data-ready': loaded ? '' : undefined, onLoad, onError: () => setLoaded(true) }) : null,
+          !showImg || !loaded ? h('div', { className: 'tlv-photo-art' }, h(Icon, { name: 'image', size: 38, stroke: 1.1 })) : null,
+          isGif && showImg ? h('span', { className: 'tlv-photo-tag' }, 'GIF') : null,
+          showImg && loaded ? h('span', { className: 'tlv-photo-hint' }, t('hoverZoom')) : null),
+        hoverEl ? h(HoverPreview, { url, anchor: hoverEl, w, hgt, alt: basename(path) }) : null,
+        h('div', { className: 'tlv-image-meta' },
+          h('div', { className: 'tlv-image-title' },
+            h('span', { className: 'tlv-file-badge is-sm', style: { background: extColor(path || ('x.' + fmt.toLowerCase())) } }, (fmt || 'IMG').slice(0, 4)),
+            h('div', { className: 'tlv-image-id' },
+              h('div', { className: 'tlv-file-name' }, basename(path) || '—'),
+              h('div', { className: 'tlv-file-desc', title: path }, shortPath(path, 56))),
+            h(StatePill, { block, t })),
+          h('div', { className: 'tlv-specs' },
+            spec(t('imgSize'), w && hgt ? `${w} × ${hgt}` : '', orig ? t('imgOrig', { w: orig.width, h: orig.height }) : null),
+            spec(t('imgRatio'), aspectLabel(w, hgt), w && hgt ? t(w > hgt ? 'landscape' : w < hgt ? 'portrait' : 'square') : null),
+            spec(t('imgBytes'), ref && ref.bytes ? fmtBytes(ref.bytes) : '', w && hgt && ref && ref.bytes ? t('imgBpp', { n: ((ref.bytes * 8) / (w * hgt)).toFixed(2) }) : null),
+            spec(t('imgFormat'), fmt, converted ? t('imgStored', { f: stored }) : (count > 1 ? t('imgCount', { n: count }) : null))),
+          h('div', { className: 'tlv-palette' },
+            h('div', { className: 'tlv-spec-l' }, t('imgPalette')),
+            palette.length
+              ? h('div', { className: 'tlv-swatches' }, palette.map((x, i) => h('span', { key: i, className: 'tlv-swatch', title: x.c, style: { background: x.c, flexGrow: Math.max(1, Math.round((x.p / total) * 20)) } })))
+              : (showImg && loaded
+                ? h('div', { className: 'tlv-swatches is-none' }, t('imgNoPalette'))
+                : h('div', { className: 'tlv-swatches is-empty' }, h('span', { className: 'tlv-skel-bar' })))),
+          !settled ? h('div', { className: 'tlv-dim' }, t('imagePending')) : null));
+    }
+
+    // ==================================================================
+    // Inspector card for every other tool
+    // ==================================================================
+    function argEntries(block, primaryKey) {
+      const chips = [];
+      const longs = [];
+      for (const k of aKeys(block)) {
+        if (k === primaryKey) continue;
+        const v = aAny(block, k);
+        if (v === undefined || v === null || v === '') continue;
+        if (typeof v === 'string') {
+          if (v.length <= 48 && !v.includes('\n')) chips.push([k, v]); else longs.push([k, v]);
+        } else if (typeof v === 'number' || typeof v === 'boolean') chips.push([k, String(v)]);
+        else {
+          const s = JSON.stringify(v);
+          if (s.length <= 48) chips.push([k, s]); else longs.push([k, JSON.stringify(v, null, 2)]);
+        }
+      }
+      return { chips: chips.slice(0, 8), longs: longs.slice(0, 3) };
+    }
+    function CardView({ block, t, f }) {
+      const settled = isSettled(block);
+      const keys = (f.primary || []).concat(PRIMARY_KEYS);
+      const primaryKey = keys.find((k) => typeof aAny(block, k) === 'string' && aAny(block, k) !== '');
+      const primary = primaryKey ? aText(block, primaryKey) || '' : '';
+      const { chips, longs } = argEntries(block, primaryKey);
+      const text = settled ? resultText(block) || '' : '';
+      const [ref, onScroll] = useStickBottom();
+      let title = t(f.title);
+      if (title === f.title) title = t('n.generic');
+      return h('div', { className: 'tlv-stage tlv-panel tlv-card', 'data-acc': f.acc },
+        h('div', { className: 'tlv-card-top' },
+          h('span', { className: cx('tlv-tile', !settled && 'is-live') }, h(Icon, { name: f.icon, size: 20, stroke: 1.4 })),
+          h('div', { className: 'tlv-card-id' },
+            h('div', { className: 'tlv-card-kicker' }, title, h('span', { className: 'tlv-card-tool' }, toolName(block))),
+            h('div', { className: 'tlv-card-primary' }, primary ? firstLine(primary, 160) : h('span', { className: 'tlv-dim' }, '—'))),
+          h(StatePill, { block, t })),
+        chips.length ? h('div', { className: 'tlv-chips' }, chips.map(([k, v]) => h('span', { key: k, className: 'tlv-kchip', title: `${k}: ${v}` }, h('b', null, k), v))) : null,
+        h('div', { className: 'tlv-card-body', ref, onScroll },
+          longs.map(([k, v]) => h('div', { key: k, className: 'tlv-sec' }, h('div', { className: 'tlv-sec-h' }, k), h('div', { className: 'tlv-sec-b is-clamp' }, v.slice(0, 1200)))),
+          h('div', { className: 'tlv-sec' }, h('div', { className: 'tlv-sec-h' }, t('result')),
+            settled ? (text ? h(JsonOrText, { text }) : h('div', { className: 'tlv-dim' }, t('empty')))
+              : h('div', { className: 'tlv-empty is-tight' }, h(Spin), ' ', t('pending')))));
+    }
+
+    // ==================================================================
+    // Stage switch
+    // ==================================================================
+    function Stage({ item, t, mode, setMode, sessionId }) {
+      if (item.type === 'agent-settled') return h(AgentSettledView, { item, t });
+      if (item.type !== 'tool') return h(ThinkView, { item, t });
+      const b = item.block;
+      const f = familyOf(b);
+      switch (f.view) {
+        case 'shell': return h(ShellView, { block: b, t });
+        case 'term': return h(TermToolView, { block: b, t });
+        case 'code': return h(CodeView, { block: b, t, kind: f.code });
+        case 'diff': return h(DiffView, { block: b, t, mode, setMode });
+        case 'read': return h(ReadView, { block: b, t });
+        case 'image': return h(ImageView, { block: b, t, sessionId });
+        case 'search': return h(SearchView, { block: b, t });
+        case 'web': return h(WebView, { block: b, t });
+        case 'agent': return h(AgentView, { block: b, t });
+        case 'todo': return h(TodoView, { block: b, t });
+        case 'question': return null;
+        case 'files': return h(FilesView, { block: b, t });
+        default: return h(CardView, { block: b, t, f });
+      }
+    }
+    class Guard extends React.Component {
+      constructor(props) { super(props); this.state = { error: null }; }
+      static getDerivedStateFromError(error) { return { error }; }
+      componentDidUpdate(prev) { if (prev.resetKey !== this.props.resetKey && this.state.error) this.setState({ error: null }); }
+      render() {
+        if (this.state.error) return h('div', { className: 'tlv-stage tlv-panel' }, h('div', { className: 'tlv-raw is-err' }, String((this.state.error && this.state.error.message) || this.state.error)));
+        return this.props.children;
+      }
+    }
+
+    // ==================================================================
+    // Dock entry
+    // ==================================================================
+    // DSH hides the composer stack (and this dock with it) while a business
+    // takeover such as the question card owns the composer seat. The dock stays
+    // mounted, so it detects that state and steps aside.
+    function useDebounced(value, delay) {
+      const [shown, setShown] = useState(value);
+      useEffect(() => {
+        if (value === shown) return undefined;
+        const id = setTimeout(() => setShown(value), delay);
+        return () => clearTimeout(id);
+      }, [value, delay, shown]);
+      return shown;
+    }
+
+    function LiveDock(props) {
+      const t = useT();
+      const useConversation = props.useConversation;
+      const useSession = props.useSession;
+      const chat = typeof useConversation === 'function' ? useConversation(selectChat) : undefined;
+      const running = typeof useSession === 'function' ? useSession(selectRunning) : true;
+      const [collapsed, setCollapsed] = useState(() => load('collapsed', false) === true);
+      const [pin, setPin] = useState(null);
+      const [mode, setModeState] = useState(() => (load('diffMode', 'unified') === 'split' ? 'split' : 'unified'));
+      const setMode = (m) => { setModeState(m); save('diffMode', m); };
+      const model = running ? buildModel(chat) : { history: [], live: null };
+      const pinHit = pin ? model.history.find((x) => x.id === pin) : undefined;
+      useEffect(() => { if (pin && !pinHit) setPin(null); }, [pin, pinHit]);
+      useEffect(() => { if (!running) setPin(null); }, [running]);
+      // A burst of short calls would otherwise flip the stage several times a
+      // second; only the call that stays newest for a beat gets shown.
+      const liveId = model.live ? model.live.id : null;
+      const shownId = useDebounced(liveId, SWITCH_DEBOUNCE_MS);
+      const trackRef = useRef(null);
+      // The track is a timeline: it keeps its right (newest) end in view.
+      useEffect(() => {
+        const el = trackRef.current;
+        if (el) el.scrollLeft = el.scrollWidth;
+      }, [shownId, model.history.length, collapsed]);
+      if (!running || !model.live) return null;
+
+      const followed = !shownId || shownId === liveId
+        ? model.live
+        : (model.history.find((x) => x.id === shownId) || model.live);
+      const cur = pinHit || followed;
+      const pinned = !!(pinHit && pinHit.id !== model.live.id);
+      const toggle = () => { const v = !collapsed; setCollapsed(v); save('collapsed', v); };
+      const d = describe(cur, t);
+      const st = statusOf(cur);
+      const b = cur.type === 'tool' ? cur.block : null;
+      return h('section', { className: 'tlv-root', 'data-collapsed': collapsed ? '' : undefined, 'aria-label': t('panel') },
+        h('div', { className: 'tlv-head', 'data-acc': d.acc },
+          h('span', { className: 'tlv-tile-ico', 'data-s': st, 'aria-hidden': true },
+            h('span', { className: 'tlv-tile-ico-glyph' }, h(Icon, { name: d.icon, size: 13 })),
+            st === 'running' || st === 'preparing' ? h('span', { className: 'tlv-tile-ico-sweep' }) : null),
+          h('span', { className: 'tlv-head-title' }, d.title),
+          h('span', { className: cx('tlv-head-sum', d.mono && 'is-mono') }, d.sum || ''),
+          cur.parallel > 1 && !pinned ? h(Pill, { tone: 'live' }, t('parallel', { n: cur.parallel - 1 })) : null,
+          b ? h('span', { className: 'tlv-head-time' }, isSettled(b) ? (b.callTime ? fmtDur(b.time - b.callTime) : '') : h(Elapsed, { since: b.time })) : null,
+          model.history.length > 1 ? h('div', { className: 'tlv-track', role: 'group', 'aria-label': t('history'), ref: trackRef },
+            model.history.map((x) => {
+              const dx = describe(x, t);
+              const isCur = x.id === cur.id;
+              return h('button', {
+                key: x.id, type: 'button', className: 'tlv-tick', 'data-s': statusOf(x), 'data-cur': isCur ? '' : undefined,
+                'aria-current': isCur ? 'true' : undefined, title: `${dx.title}${dx.sum ? ' · ' + dx.sum : ''}`, 'aria-label': `${dx.title} ${dx.sum || ''}`,
+                onClick: () => setPin(x.id === model.live.id ? null : x.id),
+              }, h('i'));
+            })) : null,
+          pinned ? h('button', { type: 'button', className: 'tlv-btn', onClick: () => setPin(null) }, h(Icon, { name: 'follow', size: 13 }), t('follow')) : null,
+          h('button', { type: 'button', className: 'tlv-icon-btn', onClick: toggle, 'aria-label': collapsed ? t('expand') : t('collapse'), title: collapsed ? t('expand') : t('collapse'), 'aria-expanded': !collapsed },
+            h(Icon, { name: collapsed ? 'chevronUp' : 'chevronDown', size: 14 }))),
+        collapsed ? null : h('div', { className: 'tlv-body' },
+          h(Guard, { resetKey: cur.id }, h('div', { key: cur.id, className: 'tlv-swap' }, h(Stage, { item: cur, t, mode, setMode, sessionId: props.sessionId })))));
+    }
+
+    // ==================================================================
+    // Styles
+    // ==================================================================
+    const CSS = `
+.tlv-root{--tlv-mono:"JetBrains Mono","Cascadia Code","SF Mono",ui-monospace,Menlo,Consolas,monospace;--tlv-h:196px;
+  --tlv-add:var(--dsw-alias-state-success-primary,#2da44e);--tlv-del:var(--dsw-alias-state-error-primary,#cf222e);--tlv-live:var(--dsw-alias-brand-primary,#4d6bfe);
+  --tlv-code-bg:var(--dsw-alias-markdown-code-block,var(--dsw-alias-bg-layer-2));
+  box-sizing:border-box;flex:none;margin:0 auto;overflow:hidden;
+  width:calc(100% - var(--dsh-composer-side-clearance,0px)*2 - var(--dsh-composer-dock-inset,0px)*4);
+  max-width:calc(var(--dsh-composer-card-max-width,880px) - var(--dsh-composer-dock-inset,0px)*4);
+  border-radius:var(--dsw-radius-lg,12px);background:var(--dsw-specific-menu,var(--dsw-alias-bg-layer-1));
+  backdrop-filter:var(--dsw-menu-backdrop-filter);box-shadow:var(--dsw-elevation-panel,0 0 0 .5px var(--dsw-alias-border-l1));
+  color:var(--dsw-alias-label-primary);font-size:13px;animation:tlv-rise .28s cubic-bezier(.2,.8,.2,1);
+  --dsh-scrollbar-thumb:var(--dsw-alias-scrollbar-bg-l2);--dsh-scrollbar-thumb-hover:var(--dsw-alias-scrollbar-hover-l2)}
+.tlv-root *{box-sizing:border-box}
+.tlv-ico{display:block;flex:none}
+[data-acc=blue]{--tlv-acc:var(--dsw-alias-brand-primary,#4d6bfe)}[data-acc=green]{--tlv-acc:#2f9e5b}[data-acc=amber]{--tlv-acc:#c98a12}
+[data-acc=violet]{--tlv-acc:#7c5cd6}[data-acc=teal]{--tlv-acc:#1b98a6}[data-acc=rose]{--tlv-acc:#d1495b}[data-acc=slate]{--tlv-acc:#6b7a90}
+
+/* Header */
+.tlv-head{display:flex;align-items:center;gap:8px;height:36px;padding:0 6px 0 12px}
+/* Accent tile: a glassy gradient chip carrying the tool glyph, with a light
+   sweep while the call runs and a status ring for settle states. */
+.tlv-tile-ico{position:relative;display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:8px;overflow:hidden;isolation:isolate;
+  background:
+    linear-gradient(150deg,color-mix(in srgb,var(--tlv-acc,var(--tlv-live)) 34%,transparent) 0%,color-mix(in srgb,var(--tlv-acc,var(--tlv-live)) 76%,#000 14%) 100%);
+  color:#fff;
+  box-shadow:0 0 0 .5px color-mix(in srgb,var(--tlv-acc,var(--tlv-live)) 70%,transparent),
+    inset 0 .5px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(0,0,0,.16),
+    0 1px 2px color-mix(in srgb,var(--tlv-acc,var(--tlv-live)) 30%,transparent)}
+.tlv-tile-ico::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.28),transparent 52%)}
+.tlv-tile-ico-glyph{position:relative;display:grid;place-items:center;filter:drop-shadow(0 1px 1px rgba(0,0,0,.22))}
+.tlv-tile-ico-glyph .tlv-ico{stroke-width:1.6}
+.tlv-tile-ico-sweep{position:absolute;top:-60%;left:-70%;width:60%;height:220%;transform:rotate(18deg);pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:tlv-sweep 1.5s cubic-bezier(.4,0,.6,1) infinite}
+.tlv-tile-ico[data-s=ok]{box-shadow:0 0 0 .5px color-mix(in srgb,var(--tlv-add) 60%,transparent),inset 0 .5px 0 rgba(255,255,255,.35),0 1px 2px rgba(0,0,0,.12)}
+.tlv-tile-ico[data-s=error]{background:linear-gradient(150deg,color-mix(in srgb,var(--tlv-del) 40%,transparent),var(--tlv-del));
+  box-shadow:0 0 0 .5px color-mix(in srgb,var(--tlv-del) 75%,transparent),inset 0 .5px 0 rgba(255,255,255,.35)}
+.tlv-tile-ico[data-s=ok]::before,.tlv-tile-ico[data-s=error]::before{content:"";position:absolute;right:1.5px;bottom:1.5px;width:6px;height:6px;border-radius:50%;
+  background:var(--tlv-add);box-shadow:0 0 0 1.5px var(--dsw-alias-bg-layer-1,#fff)}
+.tlv-tile-ico[data-s=error]::before{background:var(--tlv-del)}
+.tlv-head-title{flex:none;font-weight:600;font-size:13px;letter-spacing:.01em;white-space:nowrap}
+.tlv-head-sum{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-secondary);font-size:12.5px}
+.tlv-head-sum.is-mono{font-family:var(--tlv-mono);font-size:12px}
+.tlv-head-time{flex:none;font-variant-numeric:tabular-nums;font-family:var(--tlv-mono);font-size:11.5px;color:var(--dsw-alias-label-tertiary)}
+.tlv-track{display:flex;align-items:flex-end;gap:0;flex:none;height:26px;padding:0 2px;max-width:38%;overflow-x:auto;overflow-y:hidden;
+  scrollbar-width:none;-ms-overflow-style:none;scroll-behavior:smooth;
+  -webkit-mask-image:linear-gradient(to right,transparent 0,#000 10px,#000 100%);mask-image:linear-gradient(to right,transparent 0,#000 10px,#000 100%)}
+.tlv-track::-webkit-scrollbar{display:none}
+.tlv-tick{display:grid;place-items:center;width:11px;height:26px;padding:0;border:0;background:transparent;cursor:pointer;flex:none;border-radius:3px}
+.tlv-tick i{display:block;width:5px;height:12px;border-radius:2px;background:color-mix(in srgb,var(--dsw-alias-label-tertiary) 40%,transparent);transition:height .18s ease,background-color .18s ease}
+.tlv-tick:hover i{height:16px}
+.tlv-tick[data-s=ok] i{background:color-mix(in srgb,var(--tlv-add) 70%,transparent)}
+.tlv-tick[data-s=error] i{background:var(--tlv-del)}
+.tlv-tick[data-s=running] i,.tlv-tick[data-s=preparing] i{background:var(--tlv-live);animation:tlv-breathe 1.2s ease-in-out infinite}
+.tlv-tick[data-cur] i{height:18px;box-shadow:0 0 0 1.5px var(--dsw-alias-bg-layer-1,#fff),0 0 0 2.5px color-mix(in srgb,var(--dsw-alias-label-primary) 60%,transparent)}
+.tlv-btn{display:inline-flex;align-items:center;gap:4px;flex:none;height:24px;padding:0 8px;border:0;border-radius:6px;background:color-mix(in srgb,var(--tlv-live) 12%,transparent);
+  color:var(--tlv-live);font:inherit;font-size:12px;cursor:pointer}
+.tlv-btn:hover{background:color-mix(in srgb,var(--tlv-live) 20%,transparent)}
+.tlv-icon-btn{display:grid;place-items:center;flex:none;width:26px;height:26px;padding:0;border:0;border-radius:7px;background:transparent;color:var(--dsw-alias-label-tertiary);cursor:pointer}
+.tlv-icon-btn:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+.tlv-btn:focus-visible,.tlv-icon-btn:focus-visible,.tlv-tick:focus-visible,.tlv-seg button:focus-visible{outline:2px solid var(--tlv-live);outline-offset:1px}
+.tlv-body{padding:0 8px 8px}
+.tlv-swap{animation:tlv-in .22s cubic-bezier(.2,.8,.2,1)}
+.tlv-stage{position:relative;display:flex;flex-direction:column;height:var(--tlv-h);border-radius:10px;overflow:hidden}
+.tlv-panel{background:var(--dsw-alias-bg-layer-2,transparent);box-shadow:inset 0 0 0 .5px var(--dsw-alias-border-l2)}
+
+/* Shared atoms */
+.tlv-pill{display:inline-flex;align-items:center;gap:5px;flex:none;height:20px;padding:0 8px;border-radius:10px;font-size:11px;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums;
+  background:color-mix(in srgb,var(--dsw-alias-label-tertiary) 14%,transparent);color:var(--dsw-alias-label-secondary)}
+.tlv-pill[data-tone=live]{background:color-mix(in srgb,var(--tlv-live) 14%,transparent);color:var(--tlv-live)}
+.tlv-pill[data-tone=good]{background:color-mix(in srgb,var(--tlv-add) 15%,transparent);color:var(--tlv-add)}
+.tlv-pill[data-tone=bad]{background:color-mix(in srgb,var(--tlv-del) 15%,transparent);color:var(--tlv-del)}
+.tlv-pill-sub{opacity:.75;margin-left:2px}
+.tlv-dim{color:var(--dsw-alias-label-tertiary)}
+.tlv-grow{flex:1}
+.tlv-empty{display:flex;align-items:center;gap:6px;padding:14px;color:var(--dsw-alias-label-tertiary);font-size:12.5px}
+.tlv-empty.is-tight{padding:4px 0}
+.tlv-caret{display:inline-block;width:2px;height:1.05em;margin-left:1px;vertical-align:-.15em;background:var(--tlv-live);border-radius:1px;animation:tlv-blink 1.05s steps(1) infinite}
+.tlv-spin{display:inline-block;flex:none;width:10px;height:10px;border-radius:50%;border:1.5px solid color-mix(in srgb,currentColor 25%,transparent);border-top-color:currentColor;animation:tlv-rot .8s linear infinite}
+.tlv-chip{flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;height:20px;line-height:20px;padding:0 8px;border-radius:10px;
+  background:color-mix(in srgb,var(--dsw-alias-label-primary) 6%,transparent);color:var(--dsw-alias-label-secondary);font-family:var(--tlv-mono);font-size:11px}
+.tlv-raw{white-space:pre-wrap;word-break:break-word;font-family:var(--tlv-mono);font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary)}
+.tlv-raw.is-small{font-size:11px;line-height:16px;max-height:64px;overflow:hidden}
+.tlv-raw.is-err,.tlv-sec-b.is-err{color:var(--tlv-del)}
+.tlv-json{font-family:var(--tlv-mono);font-size:11.5px;line-height:17px;white-space:pre;color:var(--shiki-foreground,var(--dsw-alias-label-primary))}
+.tlv-more{padding:4px 12px 2px;font-family:var(--tlv-mono);font-size:11px;color:var(--dsw-alias-label-tertiary);white-space:nowrap}
+.tlv-json .tlv-more,.tlv-raw .tlv-more,.tlv-doc .tlv-more,.tlv-sres .tlv-more{padding-left:0}
+.tlv-skel-bar{display:block;height:8px;margin:5px 0;border-radius:4px;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--dsw-alias-label-tertiary) 14%,transparent) 0%,color-mix(in srgb,var(--dsw-alias-label-tertiary) 30%,transparent) 50%,color-mix(in srgb,var(--dsw-alias-label-tertiary) 14%,transparent) 100%);
+  background-size:200% 100%;animation:tlv-shine 1.3s linear infinite}
+.tlv-skel-bar.is-tall{height:11px}
+.tlv-sec{margin-top:8px}
+.tlv-sec:first-child{margin-top:0}
+.tlv-sec-h{display:flex;align-items:center;gap:8px;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--dsw-alias-label-tertiary);margin-bottom:4px}
+.tlv-sec-b{font-size:12.5px;line-height:19px;white-space:pre-wrap;word-break:break-word;color:var(--dsw-alias-label-secondary)}
+.tlv-sec-b.is-clamp{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;font-family:var(--tlv-mono);font-size:11.5px;line-height:17px}
+
+/* Terminal */
+.tlv-term{background:#0d1117;color:#c9d1d9;box-shadow:inset 0 0 0 1px rgba(240,246,252,.08);font-family:var(--tlv-mono)}
+.tlv-term::after{content:"";position:absolute;inset:28px 0 0;pointer-events:none;
+  background:repeating-linear-gradient(to bottom,rgba(255,255,255,.018) 0 1px,transparent 1px 3px),radial-gradient(120% 90% at 50% 0%,rgba(88,166,255,.07),transparent 60%)}
+.tlv-term-bar{display:flex;align-items:center;gap:10px;flex:none;height:28px;padding:0 8px 0 11px;background:linear-gradient(#181d25,#11161d);border-bottom:1px solid rgba(240,246,252,.07);font-size:11px;color:#9aa4b0}
+.tlv-dots{display:inline-flex;gap:6px;flex:none}
+.tlv-dots i{display:block;width:10px;height:10px;border-radius:50%;background:#ff5f57}
+.tlv-dots i:nth-child(2){background:#febc2e}.tlv-dots i:nth-child(3){background:#28c840}
+.tlv-dots.is-soft i{opacity:.8}
+.tlv-term-title{flex:1;min-width:0;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:.02em}
+.tlv-term .tlv-pill{background:rgba(110,118,129,.22);color:#a8b1bc}
+.tlv-term .tlv-pill[data-tone=live]{background:rgba(56,139,253,.2);color:#79c0ff}
+.tlv-term .tlv-pill[data-tone=good]{background:rgba(46,160,67,.22);color:#56d364}
+.tlv-term .tlv-pill[data-tone=bad]{background:rgba(248,81,73,.22);color:#ff7b72}
+.tlv-term-body{flex:1;overflow:auto;padding:8px 13px 10px;font-size:12px;line-height:18px;white-space:pre-wrap;word-break:break-word;scrollbar-color:#30363d transparent}
+.tlv-term-line{min-height:18px}
+.tlv-term .tlv-dim{color:#8b949e}
+.tlv-prompt{color:#7ee787;font-weight:600}
+.sh-cmd{color:#79c0ff;font-weight:600}.sh-str{color:#a5d6ff}.sh-var{color:#ffa657}.sh-flag{color:#d2a8ff}.sh-op{color:#ff7b72}
+.tlv-term-out{color:#c9d1d9;margin-top:2px}
+.tlv-term-out.is-err{color:#ffa198}
+.tlv-term-end{margin-top:4px}
+.tlv-cursor{display:inline-block;width:7px;height:14px;margin-left:1px;vertical-align:-2px;background:#c9d1d9;animation:tlv-blink 1s steps(1) infinite}
+.tlv-term .tlv-spin{color:#79c0ff;vertical-align:-1px}
+
+/* Editor */
+.tlv-ed{background:var(--tlv-code-bg);box-shadow:inset 0 0 0 .5px var(--dsw-alias-border-l2)}
+.tlv-ed-tabs{display:flex;align-items:stretch;flex:none;height:30px;background:color-mix(in srgb,var(--dsw-alias-label-primary) 5%,transparent);border-bottom:.5px solid var(--dsw-alias-border-l1)}
+.tlv-ed-tab{position:relative;display:flex;align-items:center;gap:7px;max-width:60%;padding:0 14px 0 12px;background:var(--tlv-code-bg);border-right:.5px solid var(--dsw-alias-border-l1);font-size:12px}
+.tlv-ed-tab::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:var(--tlv-live)}
+.tlv-ed-tab::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--tlv-code-bg)}
+.tlv-ext{flex:none;width:8px;height:8px;border-radius:2px}
+.tlv-ed-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.tlv-ed-name.is-pending{font-style:italic;font-weight:400;color:var(--dsw-alias-label-tertiary)}
+.tlv-dirty{flex:none;width:7px;height:7px;border-radius:50%;background:var(--dsw-alias-label-secondary);animation:tlv-breathe 1.1s ease-in-out infinite}
+.tlv-ro{display:grid;place-items:center;color:var(--dsw-alias-label-tertiary)}
+.tlv-ed-crumb{flex:1;min-width:0;display:block;align-self:center;padding:0 12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:right;
+  font-family:var(--tlv-mono);font-size:11px;color:var(--dsw-alias-label-tertiary)}
+.tlv-ed-code{flex:1;overflow:auto;padding:6px 0;font-family:var(--tlv-mono);font-size:12px;line-height:19px;color:var(--shiki-foreground,var(--dsw-alias-label-primary))}
+.tlv-ed-code.tlv-raw{padding:8px 12px}
+.tlv-ln{display:flex;min-width:max-content}
+.tlv-ln-no{position:sticky;left:0;z-index:1;flex:none;width:46px;padding-right:14px;text-align:right;color:var(--dsw-alias-label-tertiary);opacity:.9;user-select:none;
+  background:var(--tlv-code-bg);font-variant-numeric:tabular-nums}
+.tlv-ln-tx{flex:1;padding-right:16px;white-space:pre}
+.tlv-ln .tlv-skel-bar{flex:none;align-self:center;margin:0;max-width:420px}
+.tlv-ln[data-active]{background:color-mix(in srgb,var(--tlv-live) 8%,transparent)}
+.tlv-ln[data-active] .tlv-ln-no{color:var(--dsw-alias-label-primary);background:color-mix(in srgb,var(--tlv-live) 8%,var(--tlv-code-bg))}
+.tlv-ed-status{display:flex;align-items:center;gap:14px;flex:none;height:22px;padding:0 10px;border-top:.5px solid var(--dsw-alias-border-l1);
+  font-size:11px;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}
+.tlv-ed-status [data-tone=live]{color:var(--tlv-live);font-weight:500}
+.tlv-ed-status [data-tone=good]{color:var(--tlv-add);font-weight:500}
+.tlv-ed-status [data-tone=bad]{color:var(--tlv-del);font-weight:500}
+.tk-k{color:var(--shiki-token-keyword)}.tk-s{color:var(--shiki-token-string)}.tk-c{color:var(--shiki-token-comment);font-style:italic}
+.tk-n{color:var(--shiki-token-constant)}.tk-f{color:var(--shiki-token-function)}.tk-p{color:var(--shiki-token-punctuation)}.tk-l{color:var(--shiki-token-link)}
+
+/* Diff */
+.tlv-diff-head{display:flex;align-items:center;gap:8px;flex:none;height:34px;padding:0 6px 0 12px;border-bottom:.5px solid var(--dsw-alias-border-l1);font-size:12px;
+  background:color-mix(in srgb,var(--dsw-alias-label-primary) 4%,transparent)}
+.tlv-ed-crumb-inline{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--tlv-mono);font-size:11px;color:var(--dsw-alias-label-tertiary)}
+.tlv-stat{display:inline-flex;align-items:center;gap:6px;flex:none;font-family:var(--tlv-mono);font-size:11.5px;font-weight:600}
+.tlv-stat-add{color:var(--tlv-add)}.tlv-stat-del{color:var(--tlv-del)}
+.tlv-stat-bar{display:inline-flex;gap:1.5px}
+.tlv-stat-bar i{display:block;width:7px;height:7px;border-radius:1.5px;background:color-mix(in srgb,var(--dsw-alias-label-tertiary) 30%,transparent)}
+.tlv-stat-bar i[data-k=a]{background:var(--tlv-add)}.tlv-stat-bar i[data-k=d]{background:var(--tlv-del)}
+.tlv-diff-state{display:inline-flex;align-items:center;gap:5px;flex:none;margin-left:auto;font-size:11px;color:var(--dsw-alias-label-tertiary)}
+.tlv-diff-state[data-tone=live]{color:var(--tlv-live)}.tlv-diff-state[data-tone=good]{color:var(--tlv-add)}.tlv-diff-state[data-tone=bad]{color:var(--tlv-del)}
+.tlv-seg{display:inline-flex;flex:none;gap:2px;padding:2px;border-radius:8px;background:color-mix(in srgb,var(--dsw-alias-label-primary) 7%,transparent)}
+.tlv-seg button{height:22px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:11.5px;cursor:pointer;transition:background-color .15s,color .15s}
+.tlv-seg button:hover{color:var(--dsw-alias-label-primary)}
+.tlv-seg button[aria-pressed=true]{background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary);font-weight:500;box-shadow:0 0 0 .5px var(--dsw-alias-border-l2),0 1px 2px rgba(0,0,0,.08)}
+.tlv-diff-note{display:flex;align-items:center;gap:6px;flex:none;padding:4px 12px;font-size:11.5px;color:var(--tlv-live);background:color-mix(in srgb,var(--tlv-live) 7%,transparent)}
+.tlv-diff-body{flex:1;overflow:auto;padding:4px 0 6px;font-family:var(--tlv-mono);font-size:12px;line-height:19px;color:var(--shiki-foreground,var(--dsw-alias-label-primary))}
+.tlv-dr{display:grid;grid-template-columns:38px 38px 20px minmax(max-content,1fr);min-width:100%;width:max-content}
+.tlv-dr-no{text-align:right;padding-right:6px;color:var(--dsw-alias-label-tertiary);opacity:.9;user-select:none;font-variant-numeric:tabular-nums}
+.tlv-dr-sg{text-align:center;color:var(--dsw-alias-label-tertiary);user-select:none}
+.tlv-dr-tx{white-space:pre;padding-right:16px}
+.tlv-dr[data-t="+"],.tlv-sr[data-t="+"]{background:color-mix(in srgb,var(--tlv-add) 12%,transparent)}
+.tlv-dr[data-t="-"],.tlv-sr[data-t="-"]{background:color-mix(in srgb,var(--tlv-del) 11%,transparent)}
+.tlv-dr[data-t="+"] .tlv-dr-sg{color:var(--tlv-add);font-weight:700}.tlv-dr[data-t="-"] .tlv-dr-sg{color:var(--tlv-del);font-weight:700}
+.tlv-dr[data-t="+"]{box-shadow:inset 2px 0 0 var(--tlv-add)}.tlv-dr[data-t="-"]{box-shadow:inset 2px 0 0 var(--tlv-del)}
+.tlv-chg-add{background:color-mix(in srgb,var(--tlv-add) 32%,transparent);border-radius:2px}
+.tlv-chg-del{background:color-mix(in srgb,var(--tlv-del) 30%,transparent);border-radius:2px;text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--tlv-del) 55%,transparent)}
+.tlv-dgap{margin:3px 0;padding:1px 12px;background:color-mix(in srgb,var(--tlv-live) 7%,transparent);color:var(--dsw-alias-label-tertiary);font-size:11px;white-space:pre}
+.tlv-dgap[data-file]{margin-top:6px;padding:3px 12px;font-weight:600;color:var(--dsw-alias-label-secondary);background:color-mix(in srgb,var(--dsw-alias-label-primary) 6%,transparent)}
+.tlv-split-row{display:grid;grid-template-columns:1fr 1fr}
+.tlv-split-row>.tlv-sr+.tlv-sr{border-left:.5px solid var(--dsw-alias-border-l2)}
+.tlv-sr{display:grid;grid-template-columns:38px minmax(0,1fr);min-width:0}
+.tlv-sr .tlv-dr-tx{white-space:pre-wrap;word-break:break-all;padding-left:6px}
+.tlv-sr[data-t=void]{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--dsw-alias-label-tertiary) 9%,transparent) 0 4px,transparent 4px 8px)}
+
+/* Think */
+.tlv-think{display:grid;grid-template-columns:124px minmax(0,1fr);
+  background:radial-gradient(130% 160% at 0% 50%,color-mix(in srgb,var(--tlv-live) 13%,transparent),transparent 58%),var(--dsw-alias-bg-layer-2,transparent);
+  box-shadow:inset 0 0 0 .5px var(--dsw-alias-border-l2)}
+.tlv-think-art{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-right:.5px solid var(--dsw-alias-border-l1)}
+.tlv-brain-svg{color:var(--tlv-live);overflow:visible}
+.tlv-brain-shell{fill:color-mix(in srgb,var(--tlv-live) 10%,transparent);stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+.tlv-brain-fold{fill:none;stroke:currentColor;stroke-width:1.2;stroke-linecap:round;opacity:.55}
+.tlv-syn{stroke:currentColor;stroke-width:.9;opacity:.18;stroke-dasharray:3 3}
+.tlv-neuron{fill:currentColor;opacity:.45}
+.tlv-brain-svg.is-live .tlv-syn{animation:tlv-syn 1.8s ease-in-out infinite}
+.tlv-brain-svg.is-live .tlv-neuron{animation:tlv-fire 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.tlv-brain-svg.is-live{animation:tlv-float 3.2s ease-in-out infinite}
+.tlv-quill{color:var(--tlv-live);animation:tlv-write 1.6s ease-in-out infinite}
+.tlv-think-label{font-size:12px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.tlv-shimmer{background:linear-gradient(90deg,var(--dsw-alias-label-secondary) 0%,var(--dsw-alias-label-primary) 40%,var(--tlv-live) 55%,var(--dsw-alias-label-secondary) 100%);
+  background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:tlv-shine 2s linear infinite}
+.tlv-think-count{font-size:11px;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}
+.tlv-think-text{position:relative;min-width:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding:12px 18px 14px 16px;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 46%);mask-image:linear-gradient(to bottom,transparent 0,#000 46%)}
+.tlv-think-flow{font-size:13px;line-height:21px;white-space:pre-wrap;word-break:break-word}
+.tlv-think-old{color:var(--dsw-alias-label-tertiary)}
+.tlv-think-new{color:var(--dsw-alias-label-primary)}
+.tlv-think-wait{display:flex;flex-direction:column;gap:2px;font-size:12px}
+
+/* Search */
+.tlv-sbar{display:flex;align-items:center;gap:8px;flex:none;height:34px;margin:10px 12px 6px;padding:0 6px 0 12px;border-radius:17px;
+  background:var(--dsw-alias-bg-layer-1,transparent);box-shadow:0 0 0 .5px var(--dsw-alias-border-l2),0 1px 3px rgba(0,0,0,.05);color:var(--dsw-alias-label-tertiary)}
+.tlv-sbar-q{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--tlv-mono);font-size:12.5px;color:var(--dsw-alias-label-primary)}
+.tlv-sres{flex:1;overflow:auto;padding:2px 14px 10px;font-family:var(--tlv-mono);font-size:12px;line-height:20px;color:var(--dsw-alias-label-secondary)}
+.tlv-sline{display:flex;align-items:center;gap:6px;white-space:pre;min-width:max-content}
+.tlv-sline.is-file{color:var(--dsw-alias-label-primary);font-weight:500;margin-top:3px}
+.tlv-hit{background:color-mix(in srgb,var(--dsw-alias-state-warn-primary,#d4a72c) 34%,transparent);color:var(--dsw-alias-label-primary);border-radius:2px;padding:0 1px}
+
+/* Web */
+.tlv-web-bar{display:flex;align-items:center;gap:10px;flex:none;height:40px;padding:0 8px 0 11px;border-bottom:.5px solid var(--dsw-alias-border-l1);
+  background:color-mix(in srgb,var(--dsw-alias-label-primary) 4%,transparent)}
+.tlv-addr{position:relative;display:flex;align-items:center;gap:7px;flex:1;min-width:0;height:26px;padding:0 12px;border-radius:13px;overflow:hidden;
+  background:var(--dsw-alias-bg-layer-1,transparent);box-shadow:0 0 0 .5px var(--dsw-alias-border-l2);color:var(--dsw-alias-label-tertiary)}
+.tlv-addr-url{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--dsw-alias-label-tertiary)}
+.tlv-addr-url b{font-weight:500;color:var(--dsw-alias-label-primary)}
+.tlv-addr-url.is-q{color:var(--dsw-alias-label-primary)}
+.tlv-addr-load{position:absolute;left:0;bottom:0;height:2px;width:40%;background:var(--tlv-live);border-radius:1px;animation:tlv-load 1.2s ease-in-out infinite}
+.tlv-web-body{flex:1;overflow:auto;padding:4px 14px 10px}
+.tlv-res{padding:7px 0;border-bottom:.5px solid var(--dsw-alias-border-l1)}
+.tlv-res:last-child{border-bottom:0}
+.tlv-res-host{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--dsw-alias-label-tertiary)}
+.tlv-fav{display:grid;place-items:center;width:15px;height:15px;border-radius:4px;background:color-mix(in srgb,var(--tlv-live) 16%,transparent);color:var(--tlv-live);font-size:9px;font-weight:700}
+.tlv-res-title{margin-top:2px;font-size:13px;font-weight:500;color:var(--dsw-alias-link,var(--tlv-live));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tlv-res-snip{margin-top:1px;font-size:12px;color:var(--dsw-alias-label-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tlv-doc{padding-top:6px;font-size:12.5px;line-height:20px;white-space:pre-wrap;word-break:break-word;color:var(--dsw-alias-label-secondary)}
+
+/* Agent */
+.tlv-agent{display:grid;grid-template-columns:138px minmax(0,1fr);
+  background:radial-gradient(120% 150% at 0% 50%,color-mix(in srgb,#7c5cd6 12%,transparent),transparent 55%),var(--dsw-alias-bg-layer-2,transparent)}
+.tlv-agent-side{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-right:.5px solid var(--dsw-alias-border-l1);padding:8px}
+.tlv-agent-glyph{overflow:visible}
+.tlv-ag-core{fill:url(#tlvAgCore);filter:drop-shadow(0 3px 6px rgba(76,51,168,.35))}
+.tlv-ag-track{fill:none;stroke:color-mix(in srgb,#7c5cd6 30%,transparent);stroke-width:1;stroke-dasharray:2 3}
+.tlv-ag-arc{fill:none;stroke:url(#tlvAgArc);stroke-width:2.4;stroke-linecap:round;stroke-dasharray:46 160;transform-origin:48px 48px;opacity:0}
+.tlv-ag-pulse{fill:none;stroke:#7c5cd6;stroke-width:1.4;opacity:0;transform-origin:48px 48px}
+.tlv-ag-sat circle{fill:#a58bff}
+.tlv-ag-sat{transform-origin:48px 48px}
+.tlv-ag-eye{transform-box:fill-box;transform-origin:center}
+.tlv-ag-badge circle{fill:var(--tlv-add)}.tlv-ag-badge.is-bad circle{fill:var(--tlv-del)}
+.tlv-ag-badge{animation:tlv-pop .3s cubic-bezier(.2,.8,.2,1)}
+.tlv-agent-glyph.is-live .tlv-ag-arc,.tlv-agent-glyph.is-bg .tlv-ag-arc{opacity:1;animation:tlv-rot 1.3s linear infinite}
+.tlv-agent-glyph.is-bg .tlv-ag-arc{animation-duration:3.2s}
+.tlv-agent-glyph.is-live .tlv-ag-pulse,.tlv-agent-glyph.is-bg .tlv-ag-pulse{animation:tlv-agpulse 2.2s ease-out infinite}
+.tlv-agent-glyph.is-live .tlv-ag-sat,.tlv-agent-glyph.is-bg .tlv-ag-sat{animation:tlv-rot 2.8s linear infinite}
+.tlv-agent-glyph.is-live .tlv-ag-sat.s2,.tlv-agent-glyph.is-bg .tlv-ag-sat.s2{animation-duration:4.6s;animation-direction:reverse}
+.tlv-agent-glyph .tlv-ag-eye{animation:tlv-blinkeye 4s ease-in-out infinite}
+.tlv-agent-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--tlv-mono);font-size:11px;color:#7c5cd6;font-weight:600}
+.tlv-bg-dot{width:6px;height:6px;border-radius:50%;background:currentColor;animation:tlv-breathe 1.4s ease-in-out infinite}
+.tlv-agent-main{min-width:0;overflow:auto;padding:10px 14px 12px}
+.tlv-agent-head{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}
+.tlv-agent-desc{flex:1;min-width:0;font-size:14px;font-weight:650;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tlv-agent-len{flex:none;font-size:11px;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}
+.tlv-thread{position:relative;padding-left:14px}
+.tlv-thread+.tlv-thread{margin-top:8px}
+.tlv-thread::before{content:"";position:absolute;left:3px;top:14px;bottom:2px;width:1.5px;border-radius:1px;background:color-mix(in srgb,var(--dsw-alias-label-tertiary) 25%,transparent)}
+.tlv-thread-h{display:flex;align-items:center;gap:6px;margin-left:-14px;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--dsw-alias-label-tertiary);line-height:16px}
+.tlv-thread-dot{width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 2px var(--dsw-alias-bg-layer-2,#fff)}
+.tlv-thread-dot.is-out{background:#7c5cd6}.tlv-thread-dot.is-in{background:var(--tlv-add)}
+.tlv-thread-n{margin-left:auto;font-family:var(--tlv-mono);font-size:10px;color:var(--dsw-alias-label-tertiary);letter-spacing:0;text-transform:none}
+.tlv-msg{position:relative;margin-top:4px;padding:8px 11px;border-radius:4px 10px 10px 10px;font-size:12.5px;line-height:19px;white-space:pre-wrap;word-break:break-word;color:var(--dsw-alias-label-secondary);
+  background:var(--dsw-alias-bg-layer-1,transparent);box-shadow:0 0 0 .5px var(--dsw-alias-border-l2)}
+.tlv-msg.is-out{box-shadow:0 0 0 .5px color-mix(in srgb,#7c5cd6 35%,transparent);background:color-mix(in srgb,#7c5cd6 6%,var(--dsw-alias-bg-layer-1,transparent))}
+.tlv-msg.is-in{box-shadow:0 0 0 .5px color-mix(in srgb,var(--tlv-add) 35%,transparent)}
+.tlv-msg.is-err{color:var(--tlv-del);box-shadow:0 0 0 .5px color-mix(in srgb,var(--tlv-del) 45%,transparent)}
+.tlv-msg-b{max-height:104px;overflow:hidden}
+.tlv-msg.is-cut .tlv-msg-b{-webkit-mask-image:linear-gradient(to bottom,#000 62%,transparent);mask-image:linear-gradient(to bottom,#000 62%,transparent)}
+.tlv-msg-more{position:absolute;right:6px;bottom:5px;padding:1px 7px;border-radius:9px;font-size:10.5px;line-height:15px;
+  background:color-mix(in srgb,var(--dsw-alias-label-primary) 12%,var(--dsw-alias-bg-layer-1,#fff));color:var(--dsw-alias-label-secondary);
+  box-shadow:0 0 0 .5px var(--dsw-alias-border-l2)}
+@keyframes tlv-agpulse{0%{opacity:.55;transform:scale(.9)}100%{opacity:0;transform:scale(2.1)}}
+@keyframes tlv-blinkeye{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+
+/* Todo */
+.tlv-todo-head{display:flex;align-items:center;gap:10px;flex:none;height:38px;padding:0 10px 0 14px;border-bottom:.5px solid var(--dsw-alias-border-l1)}
+.tlv-todo-ring{--p:0;width:18px;height:18px;border-radius:50%;flex:none;
+  background:conic-gradient(var(--tlv-add) calc(var(--p)*1%),color-mix(in srgb,var(--dsw-alias-label-tertiary) 22%,transparent) 0);
+  -webkit-mask:radial-gradient(circle,transparent 5px,#000 5.5px);mask:radial-gradient(circle,transparent 5px,#000 5.5px)}
+.tlv-todo-count{font-family:var(--tlv-mono);font-size:12px;font-weight:600}
+.tlv-todo-list{flex:1;overflow:auto;padding:6px 14px 10px}
+.tlv-todo-row{display:flex;align-items:flex-start;gap:10px;padding:4px 0;font-size:13px;line-height:19px;color:var(--dsw-alias-label-primary)}
+.tlv-check{flex:none;display:grid;place-items:center;width:15px;height:15px;margin-top:2px;border-radius:4px;box-shadow:inset 0 0 0 1.3px var(--dsw-alias-label-tertiary);color:#fff}
+.tlv-todo-row[data-s=completed] .tlv-check{background:var(--tlv-add);box-shadow:none}
+.tlv-todo-row[data-s=completed] .tlv-todo-tx{color:var(--dsw-alias-label-tertiary);text-decoration:line-through}
+.tlv-todo-row[data-s=in_progress] .tlv-check{box-shadow:inset 0 0 0 1.5px var(--tlv-live);background:radial-gradient(circle,var(--tlv-live) 0 3px,transparent 3.5px)}
+.tlv-todo-row[data-s=in_progress] .tlv-todo-tx{font-weight:500}
+
+/* Questions & files */
+.tlv-q-head{display:flex;align-items:center;gap:8px;flex:none;height:38px;padding:0 10px 0 14px;border-bottom:.5px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary)}
+.tlv-q-title{font-weight:600;font-size:13px;color:var(--dsw-alias-label-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tlv-file-grid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;padding:10px 12px;align-content:start}
+.tlv-file{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;background:var(--dsw-alias-bg-layer-1,transparent);box-shadow:0 0 0 .5px var(--dsw-alias-border-l2)}
+.tlv-file-badge{flex:none;display:grid;place-items:center;width:34px;height:40px;border-radius:5px 9px 5px 5px;color:#fff;font-size:9px;font-weight:700;letter-spacing:.04em}
+.tlv-file-meta{min-width:0}
+.tlv-file-name{font-size:12.5px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tlv-file-desc{font-size:11.5px;color:var(--dsw-alias-label-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Image */
+.tlv-image{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:0}
+.tlv-photo{position:relative;margin:10px 0 10px 10px;border-radius:8px;display:grid;place-items:center;overflow:hidden;cursor:zoom-in;
+  background-color:var(--dsw-alias-bg-layer-1,#fff);background-image:linear-gradient(45deg,color-mix(in srgb,var(--dsw-alias-label-tertiary) 10%,transparent) 25%,transparent 25%,transparent 75%,color-mix(in srgb,var(--dsw-alias-label-tertiary) 10%,transparent) 75%),
+  linear-gradient(45deg,color-mix(in srgb,var(--dsw-alias-label-tertiary) 10%,transparent) 25%,transparent 25%,transparent 75%,color-mix(in srgb,var(--dsw-alias-label-tertiary) 10%,transparent) 75%);
+  background-size:16px 16px;background-position:0 0,8px 8px;box-shadow:0 0 0 .5px var(--dsw-alias-border-l2)}
+.tlv-photo-art{color:#1b98a6}
+.tlv-photo-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .25s ease,transform .3s cubic-bezier(.2,.8,.2,1)}
+.tlv-photo-img[data-ready]{opacity:1}
+.tlv-photo.has-img:hover .tlv-photo-img{transform:scale(1.03)}
+.tlv-photo.is-loading::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,color-mix(in srgb,var(--dsw-alias-bg-layer-1,#fff) 70%,transparent) 50%,transparent 70%);background-size:200% 100%;animation:tlv-shine 1.4s linear infinite}
+.tlv-photo-tag{position:absolute;left:6px;top:6px;padding:1px 6px;border-radius:4px;background:#d1495b;color:#fff;font-family:var(--tlv-mono);font-size:10px;font-weight:700;letter-spacing:.06em}
+.tlv-photo-hint{position:absolute;right:6px;bottom:6px;padding:2px 7px;border-radius:4px;background:rgba(0,0,0,.55);color:#fff;font-size:10.5px;opacity:0;transition:opacity .2s}
+.tlv-photo.has-img:hover .tlv-photo-hint{opacity:1}
+.tlv-image-meta{display:flex;flex-direction:column;justify-content:center;gap:7px;min-width:0;min-height:0;padding:8px 12px}
+.tlv-image-title{display:flex;align-items:center;gap:9px;min-width:0}
+.tlv-image-id{flex:1;min-width:0}
+.tlv-file-badge.is-sm{width:26px;height:30px;font-size:8.5px}
+.tlv-specs{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.tlv-spec{min-width:0;padding:4px 8px 5px;border-radius:7px;background:var(--dsw-alias-bg-layer-1,transparent);box-shadow:0 0 0 .5px var(--dsw-alias-border-l2)}
+.tlv-spec-l{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--dsw-alias-label-tertiary);line-height:14px}
+.tlv-spec-v{font-family:var(--tlv-mono);font-size:12.5px;font-weight:600;line-height:18px;color:var(--dsw-alias-label-primary);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tlv-spec-s{margin-left:6px;font-family:inherit;font-size:10.5px;font-weight:400;color:var(--dsw-alias-label-tertiary)}
+.tlv-palette{display:flex;flex-direction:column;gap:3px}
+.tlv-swatches{display:flex;gap:3px;height:14px}
+.tlv-swatch{flex-basis:0;min-width:8px;border-radius:3px;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.18)}
+.tlv-swatches.is-empty .tlv-skel-bar{width:100%;height:14px;margin:0}
+.tlv-swatches.is-none{align-items:center;font-size:11px;color:var(--dsw-alias-label-tertiary)}
+.tlv-zoom{position:fixed;z-index:60;border-radius:12px;overflow:hidden;pointer-events:none;background:var(--dsw-alias-bg-layer-1,#fff);
+  box-shadow:0 0 0 .5px var(--dsw-alias-border-l2),0 18px 48px rgba(0,0,0,.32);animation:tlv-pop .18s cubic-bezier(.2,.8,.2,1)}
+.tlv-zoom img{display:block;width:100%;height:100%;object-fit:contain}
+@keyframes tlv-pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+
+/* Inspector card */
+.tlv-card{padding:12px 14px 0}
+.tlv-card-top{display:flex;align-items:center;gap:12px;flex:none}
+.tlv-tile{position:relative;flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:11px;color:var(--tlv-acc);
+  background:linear-gradient(145deg,color-mix(in srgb,var(--tlv-acc) 22%,transparent),color-mix(in srgb,var(--tlv-acc) 8%,transparent));box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--tlv-acc) 35%,transparent)}
+.tlv-tile.is-live::after{content:"";position:absolute;inset:-3px;border-radius:13px;border:1.5px solid var(--tlv-acc);opacity:0;animation:tlv-ping 1.6s cubic-bezier(.2,.6,.3,1) infinite}
+.tlv-card-id{flex:1;min-width:0}
+.tlv-card-kicker{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--tlv-acc)}
+.tlv-card-tool{font-family:var(--tlv-mono);font-weight:400;letter-spacing:0;color:var(--dsw-alias-label-tertiary)}
+.tlv-card-primary{margin-top:2px;font-size:14px;font-weight:600;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tlv-chips{display:flex;flex-wrap:wrap;gap:5px;flex:none;margin-top:10px;max-height:52px;overflow:hidden}
+.tlv-kchip{display:inline-flex;align-items:center;gap:5px;max-width:260px;height:21px;padding:0 8px;border-radius:6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+  background:var(--dsw-alias-bg-layer-1,transparent);box-shadow:0 0 0 .5px var(--dsw-alias-border-l2);font-family:var(--tlv-mono);font-size:11px;color:var(--dsw-alias-label-primary)}
+.tlv-kchip b{font-weight:400;color:var(--dsw-alias-label-tertiary)}
+.tlv-card-body{flex:1;min-height:0;overflow:auto;margin-top:10px;padding:8px 0 12px;border-top:.5px solid var(--dsw-alias-border-l1)}
+
+@keyframes tlv-rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes tlv-sweep{0%{transform:translateX(-120%) rotate(18deg)}60%,100%{transform:translateX(320%) rotate(18deg)}}
+@keyframes tlv-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes tlv-ping{0%{opacity:.7;transform:scale(.6)}100%{opacity:0;transform:scale(1.6)}}
+@keyframes tlv-breathe{0%,100%{opacity:1}50%{opacity:.45}}
+@keyframes tlv-blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+@keyframes tlv-rot{to{transform:rotate(360deg)}}
+@keyframes tlv-shine{from{background-position:200% 0}to{background-position:-50% 0}}
+@keyframes tlv-load{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
+@keyframes tlv-fire{0%,100%{opacity:.35;transform:scale(1)}40%{opacity:1;transform:scale(1.7)}}
+@keyframes tlv-syn{0%,100%{opacity:.14;stroke-dashoffset:0}50%{opacity:.7;stroke-dashoffset:-6}}
+@keyframes tlv-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@keyframes tlv-write{0%,100%{transform:translate(0,0) rotate(0)}50%{transform:translate(3px,1px) rotate(-6deg)}}
+@media (prefers-reduced-motion:reduce){.tlv-root,.tlv-root *,.tlv-root *::before,.tlv-root *::after{animation-duration:0s!important;animation-iteration-count:1!important;transition:none!important}}
+@media (forced-colors:active){.tlv-shimmer{background:none;color:CanvasText}}
+@media (max-width:640px){.tlv-root{--tlv-h:176px}.tlv-track{display:none}.tlv-think,.tlv-agent{grid-template-columns:88px minmax(0,1fr)}.tlv-image{grid-template-columns:1fr}.tlv-image .tlv-photo{display:none}}
+`;
+
+    // ==================================================================
+    // Transcript-follow guard helpers
+    // ==================================================================
+    function canScroll(el, axis) {
+      const s = window.getComputedStyle(el);
+      const ov = axis === 'x' ? s.overflowX : s.overflowY;
+      if (ov !== 'auto' && ov !== 'scroll') return false;
+      return axis === 'x' ? el.scrollWidth > el.clientWidth + 1 : el.scrollHeight > el.clientHeight + 1;
+    }
+    // Nearest pane inside the dock that can scroll at all.
+    function scrollablePaneOf(target) {
+      if (!(target instanceof Element)) return null;
+      const root = target.closest('.tlv-root');
+      if (!root) return null;
+      for (let el = target; el && el !== root.parentElement; el = el.parentElement) {
+        if (canScroll(el, 'y') || canScroll(el, 'x')) return el;
+        if (el === root) break;
+      }
+      return null;
+    }
+    // Nearest pane inside the dock that will actually move for this wheel delta.
+    function absorbingPane(target, dx, dy) {
+      if (!(target instanceof Element)) return null;
+      const root = target.closest('.tlv-root');
+      if (!root) return null;
+      const vertical = Math.abs(dy) >= Math.abs(dx);
+      for (let el = target; el; el = el.parentElement) {
+        if (vertical && canScroll(el, 'y')) {
+          const atTop = el.scrollTop <= 0;
+          const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
+          if ((dy < 0 && !atTop) || (dy > 0 && !atEnd)) return el;
+        }
+        if (!vertical && canScroll(el, 'x')) {
+          const atStart = el.scrollLeft <= 0;
+          const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1;
+          if ((dx < 0 && !atStart) || (dx > 0 && !atEnd)) return el;
+        }
+        if (el === root) break;
+      }
+      return null;
+    }
+
+    if (typeof window !== 'undefined' && window.__TLV_TEST__) {
+      window.__TLV_TEST__.api = { buildModel, diffLines, hunkify, markPairs, splitRows, parsePatch, familyOf, describe, parseLinks, makeT, statusOf, shellExit, langOf, headLines, tailLines, clipText, parseReadResult };
+    }
+
+    return {
+      inject: ['slots', 'locale'],
+      apply(ctx) {
+        localeSvc = ctx.locale;
+        uiConversationSvc = ctx.get('uiConversation') || null;
+        ctx.effect(() => {
+          const off = ctx.locale.register(NS, { zh: ZH, en: EN });
+          const el = document.createElement('style');
+          el.setAttribute('data-dsh-toolcast', '');
+          el.textContent = CSS;
+          document.head.appendChild(el);
+          return () => { try { off(); } catch { /* already gone */ } el.remove(); };
+        }, 'dsh-toolcast: styles and locale');
+        ctx.effect(() => () => { localeSvc = null; uiConversationSvc = null; sawRunning.clear(); revealed.clear(); hlCache.clear(); rawCache.clear(); }, 'dsh-toolcast: reset');
+        // The Chat transcript treats any wheel or touch gesture inside its
+        // scroller as "the reader took over" and stops following the newest
+        // message. A gesture that scrolls one of this dock's own panes (terminal
+        // output, diff, editor...) is not reading the transcript, so it is kept
+        // from reaching that capture listener. Gestures the dock cannot absorb
+        // still reach the transcript and scroll it as usual.
+        ctx.effect(() => {
+          const onWheel = (e) => {
+            const pane = absorbingPane(e.target, e.deltaX, e.deltaY);
+            if (pane) e.stopPropagation();
+          };
+          const onTouch = (e) => {
+            if (scrollablePaneOf(e.target)) e.stopPropagation();
+          };
+          window.addEventListener('wheel', onWheel, { capture: true, passive: true });
+          window.addEventListener('touchstart', onTouch, { capture: true, passive: true });
+          return () => {
+            window.removeEventListener('wheel', onWheel, { capture: true });
+            window.removeEventListener('touchstart', onTouch, { capture: true });
+          };
+        }, 'dsh-toolcast: keep transcript following');
+        ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
+          name: 'conversation.input.dock', id: 'dsh-toolcast', order: 20, locale: NS,
+        }, LiveDock));
+      },
+    };
+  },
+});

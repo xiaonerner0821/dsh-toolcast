@@ -1,0 +1,65 @@
+{
+  "name": "dsh-toolcast",
+  "version": "1.0.0",
+  "description": "Live, per-tool visualization of AI tool calls for DeepSeek Harness: a terminal for commands, an editor for writes, a Git diff for edits, a thinking brain, and dedicated panels for search, web, images, subagents and more.",
+  "type": "module",
+  "license": "MIT",
+  "author": "hanhongjun <hanhongjun@360.cn>",
+  "homepage": "https://github.com/xiaonerner0821/dsh-toolcast#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xiaonerner0821/dsh-toolcast.git"
+  },
+  "bugs": {
+    "url": "https://github.com/xiaonerner0821/dsh-toolcast/issues"
+  },
+  "keywords": [
+    "deepseek",
+    "deepseek-harness",
+    "harness",
+    "dsh",
+    "dsh-plugin",
+    "agent",
+    "tool-calls",
+    "visualization",
+    "terminal",
+    "diff"
+  ],
+  "engines": {
+    "dsh": ">=0.2.2-rc.5"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "README.zh-CN.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "check": "node --check client.js && node --check index.js",
+    "test": "node test/logic.test.cjs"
+  },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": ["@deepseek-ai/dsh-client-ui-conversation", "@deepseek-ai/dsh-client-ui-chat", "@deepseek-ai/dsh-client-locale"]
+    }
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  }
+}
