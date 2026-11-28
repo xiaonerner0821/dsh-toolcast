@@ -21,6 +21,8 @@
 | ![搜索面板](docs/screenshots/zh-search.png) | ![网页面板](docs/screenshots/zh-web.png) |
 | **子代理** | **暗色主题** |
 | ![子代理面板](docs/screenshots/zh-agent.png) | ![暗色主题下的并排 Diff](docs/screenshots/zh-split-dark.png) |
+| **上下文注入** | **技能载入上下文** |
+| ![上下文注入面板](docs/screenshots/zh-context.png) | ![暗色主题下的技能注入面板](docs/screenshots/zh-skillctx-dark.png) |
 
 以上面板和演示视频均由插件自身组件配合示例数据渲染。
 
@@ -38,6 +40,7 @@
 | 网页（`web_search`、`web_fetch`、MCP 搜索工具） | 浏览器：地址栏与结果卡片或正文 |
 | 子代理（`subagent`、`subagent_fork`、`send_message`、`spawn_teammate`） | 动画代理图标，任务指令与回复以线程呈现 |
 | 后台子代理完成 | 「子代理已完成」卡片 |
+| 上下文注入（指令文件、技能目录、载入的技能、引用的会话、运行环境快照、通知、工具变更） | 注入面板：每条注入一张卡片，标明类型、来源和有上限的预览；一轮开始时的一批注入合成一个面板 |
 | 待办（`todo_write`） | 进度环与清单 |
 | 界面与脚本（`a2ui_render`、`render_ui`、`workflow`、`cordis_run`） | 编辑器流式显示正在生成的程序 |
 | 交付文件（`present`） | 文件卡片 |
@@ -47,7 +50,7 @@
 
 ## 行为
 
-- **跟随最新**：短时间内连续的调用做去抖动，只画稳定下来的那个；并行调用只显示最新发出的一个，不在兄弟之间来回切换。
+- **跟随最新**：短时间内连续的调用做去抖动，只画稳定下来的那个；并行调用只显示最新发出的一个，不在兄弟之间来回切换。上下文注入会停留片刻再让位给随后的思考，有新工具调用则立即切换。
 - **时间轴**：头部列出本轮调用并始终停在最新一格，点击可回看，「回到最新」恢复跟随。
 - **不打扰**：可折叠，AI 回复结束后自动隐藏；在面板内滚动不会让对话流停止自动滚到底部。
 - **有上限**：大文件、长日志、长回复只渲染固定片段（约 60 行 / 4000 字）并提示省略量，绝不整段生成成千上万个节点。
@@ -58,13 +61,13 @@
 从 GitHub 安装（固定到发布标签）：
 
 ```sh
-dsh plugin --profile web add github:xiaonerner0821/dsh-toolcast#v1.0.0
+dsh plugin --profile web add github:xiaonerner0821/dsh-toolcast#v1.1.0
 ```
 
 或者直接安装 [最新 Release](https://github.com/xiaonerner0821/dsh-toolcast/releases/latest) 附带的打包文件：
 
 ```sh
-dsh plugin --profile web add https://github.com/xiaonerner0821/dsh-toolcast/releases/download/v1.0.0/dsh-toolcast-1.0.0.tgz
+dsh plugin --profile web add https://github.com/xiaonerner0821/dsh-toolcast/releases/download/v1.1.0/dsh-toolcast-1.1.0.tgz
 ```
 
 `web` 换成你的配置名。也可以在 Web 界面打开 **插件 → 添加插件**，填入上面任一安装源，或选择本地目录。本插件没有依赖，也没有安装脚本。npm 版本稍后发布。

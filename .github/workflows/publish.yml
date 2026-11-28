@@ -1,0 +1,63 @@
+name: Publish to npm
+
+# Runs when a GitHub release is published, or by hand from the Actions tab.
+# Authentication, in order:
+#   1. the NPM_TOKEN repository secret (a granular token that may publish
+#      without 2FA) — needed for the very first publish;
+#   2. npm trusted publishing (OIDC), once it is configured on npmjs.com for
+#      this repository and this workflow file.
+# Without either, the run skips publishing and stays green.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || github.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm run check
+      - run: npm test
+      - name: Decide how to publish
+        id: decide
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          name=$(node -p "require('./package.json').name")
+          version=$(node -p "require('./package.json').version")
+          if [ -n "$RELEASE_TAG" ] && [ "v$version" != "$RELEASE_TAG" ]; then
+            echo "::error::release tag $RELEASE_TAG does not match package version $version"
+            exit 1
+          fi
+          if npm view "$name@$version" version >/dev/null 2>&1; then
+            echo "::notice::$name@$version is already on npm; nothing to publish."
+            echo "mode=skip" >> "$GITHUB_OUTPUT"
+          elif [ -n "$NPM_TOKEN" ]; then
+            echo "mode=token" >> "$GITHUB_OUTPUT"
+          elif npm view "$name" name >/dev/null 2>&1; then
+            echo "mode=oidc" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No NPM_TOKEN secret and $name is not on npm yet; skipped. Add the secret, then run this workflow again."
+            echo "mode=skip" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Publish with token
+        if: steps.decide.outputs.mode == 'token'
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Publish with trusted publishing
+        if: steps.decide.outputs.mode == 'oidc'
+        run: npm publish --provenance --access public

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0 — 2026-11-28
+
+- Context injection panel. Non-user context the model receives this turn — instruction files, the skill catalog, a loaded skill, recalled sessions, runtime snapshots, notices, relayed messages and tool changes — is shown as one card per item with its kind, source and a bounded preview. Items written together, such as a turn's opening batch, form one panel and one timeline tick.
+- A context injection holds the stage briefly before the thinking it feeds; a tool call takes over at once. Context recorded outside the current turn is not shown.
+
 ## 1.0.0 — 2026-11-28
 
 First public release.

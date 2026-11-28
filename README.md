@@ -21,6 +21,8 @@
 | ![Search panel](docs/screenshots/en-search.png) | ![Web panel](docs/screenshots/en-web.png) |
 | **Subagent** | **Dark theme** |
 | ![Subagent panel](docs/screenshots/en-agent.png) | ![Diff in dark theme](docs/screenshots/en-split-dark.png) |
+| **Context injection** | **Skill loaded into context** |
+| ![Context injection panel](docs/screenshots/en-context.png) | ![Skill context panel in dark theme](docs/screenshots/en-skillctx-dark.png) |
 
 The panels and the demo are rendered from the plugin's own components with sample data.
 
@@ -38,6 +40,7 @@ The panels and the demo are rendered from the plugin's own components with sampl
 | Web (`web_search`, `web_fetch`, MCP search tools) | Browser: address bar and result cards or page text |
 | Subagents (`subagent`, `subagent_fork`, `send_message`, `spawn_teammate`) | Animated agent glyph with the instruction and reply as a thread |
 | A background subagent reports back | "Subagent finished" card |
+| Context injection (instruction files, skill catalog, a loaded skill, recalled sessions, runtime snapshots, notices, tool changes) | Inbound-documents panel: one card per injected item with its kind, source and a bounded preview; a turn's opening batch is one panel |
 | Todos (`todo_write`) | Progress ring and checklist |
 | UI and scripts (`a2ui_render`, `render_ui`, `workflow`, `cordis_run`) | Editor streaming the program being written |
 | Deliverables (`present`) | File cards |
@@ -47,7 +50,7 @@ Questions to the user (`ask_user_question`, `a2ui_ask`) keep DSH's own panel; To
 
 ## Behavior
 
-- **Follows the newest activity.** Bursts of short calls are debounced so only the call that stays newest is drawn; parallel calls show their newest member instead of flipping between siblings.
+- **Follows the newest activity.** Bursts of short calls are debounced so only the call that stays newest is drawn; parallel calls show their newest member instead of flipping between siblings. A context injection holds the stage for a moment before the thinking it feeds, and a tool call takes over at once.
 - **Timeline.** The header lists this turn's calls and stays scrolled to the newest. Click a tick to revisit a call, **Follow latest** to resume.
 - **Stays out of the way.** The panel is collapsible, hides when the reply finishes, and never makes the transcript stop following its newest message when you scroll inside a panel.
 - **Bounded.** Large files, logs and replies render a fixed slice (about 60 lines / 4000 characters) with a note of what is hidden, so a huge result never becomes thousands of DOM rows.
@@ -58,13 +61,13 @@ Questions to the user (`ask_user_question`, `a2ui_ask`) keep DSH's own panel; To
 From GitHub (pinned to the release tag):
 
 ```sh
-dsh plugin --profile web add github:xiaonerner0821/dsh-toolcast#v1.0.0
+dsh plugin --profile web add github:xiaonerner0821/dsh-toolcast#v1.1.0
 ```
 
-Or download `dsh-toolcast-1.0.0.tgz` from the [latest release](https://github.com/xiaonerner0821/dsh-toolcast/releases/latest) and install the file:
+Or download `dsh-toolcast-1.1.0.tgz` from the [latest release](https://github.com/xiaonerner0821/dsh-toolcast/releases/latest) and install the file:
 
 ```sh
-dsh plugin --profile web add https://github.com/xiaonerner0821/dsh-toolcast/releases/download/v1.0.0/dsh-toolcast-1.0.0.tgz
+dsh plugin --profile web add https://github.com/xiaonerner0821/dsh-toolcast/releases/download/v1.1.0/dsh-toolcast-1.1.0.tgz
 ```
 
 Replace `web` with your profile name. In the Web UI you can also open **Plugins → Add plugin** and enter either spec, or a local checkout directory. The package has no dependencies and no install scripts. An npm release is planned.

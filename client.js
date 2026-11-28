@@ -19,6 +19,11 @@ window.__ModuleLoader__.load({
     const ZH = {
       'panel': '工具调用实况',
       'think': '思考', 'reply': '撰写回复', 'waiting': '等待响应',
+      'ctx.title': '上下文注入', 'ctx.count': '%n% 条', 'ctx.items': '%n% 项', 'ctx.more': '还有 %n% 项未显示', 'ctx.empty': '（无文本内容）',
+      'ctx.loaded': '载入', 'ctx.added': '新增', 'ctx.updated': '更新', 'ctx.removed': '移除',
+      'ctx.retained': '保留 %n% 条消息', 'ctx.omitted': '省略 %n% 条',
+      'ctx.k.instructions': '指令文件', 'ctx.k.catalog': '目录', 'ctx.k.skillCatalog': '技能目录', 'ctx.k.snapshot': '环境快照', 'ctx.k.recall': '会话引用', 'ctx.k.notice': '通知',
+      'ctx.k.relay': '转发消息', 'ctx.k.skill': '技能', 'ctx.k.tools': '工具变更', 'ctx.k.other': '注入内容',
       'thinking': '思考中', 'replying': '撰写中', 'warming': '已发送，等待模型开始输出…',
       'warmingSub': '模型返回思考、回复或工具调用后，这里会立即切换到对应面板。',
       'chars': '%n% 字', 'lines': '%n% 行', 'charsLong': '%n% 字符',
@@ -63,6 +68,11 @@ window.__ModuleLoader__.load({
     const EN = {
       'panel': 'Live tool view',
       'think': 'Thinking', 'reply': 'Writing reply', 'waiting': 'Waiting',
+      'ctx.title': 'Context injection', 'ctx.count': '%n% items', 'ctx.items': '%n% entries', 'ctx.more': '%n% more not shown', 'ctx.empty': '(no text)',
+      'ctx.loaded': 'Loaded', 'ctx.added': 'Added', 'ctx.updated': 'Updated', 'ctx.removed': 'Removed',
+      'ctx.retained': '%n% messages kept', 'ctx.omitted': '%n% omitted',
+      'ctx.k.instructions': 'Instructions', 'ctx.k.catalog': 'Catalog', 'ctx.k.skillCatalog': 'Skill catalog', 'ctx.k.snapshot': 'Snapshot', 'ctx.k.recall': 'Session reference', 'ctx.k.notice': 'Notice',
+      'ctx.k.relay': 'Relayed message', 'ctx.k.skill': 'Skill', 'ctx.k.tools': 'Tool changes', 'ctx.k.other': 'Injected',
       'thinking': 'Thinking', 'replying': 'Writing', 'warming': 'Sent. Waiting for the model to start…',
       'warmingSub': 'This switches to the matching panel as soon as the model streams thinking, a reply or a tool call.',
       'chars': '%n% chars', 'lines': '%n% lines', 'charsLong': '%n% chars',
@@ -390,6 +400,10 @@ window.__ModuleLoader__.load({
     function describe(item, t) {
       if (item.type === 'think') return { title: t('think'), sum: t('chars', { n: fmtNum(item.text.length) }), icon: 'brain', mono: false, acc: 'blue' };
       if (item.type === 'waiting') return { title: t('waiting'), sum: t('warming'), icon: 'hourglass', mono: false, acc: 'slate' };
+      if (item.type === 'context') {
+        const parts = item.entries.map((e) => ctxEntryTitle(e, t)).filter(Boolean);
+        return { title: t('ctx.title'), sum: firstLine(parts.join(' · '), 140), icon: 'inject', mono: false, acc: 'teal' };
+      }
       if (item.type === 'reply') return { title: t('reply'), sum: firstLine(item.text.split('\n').filter(Boolean).pop() || '', 90), icon: 'quill', mono: false, acc: 'blue' };
       if (item.type === 'agent-settled') {
         const r = item.source && item.source.stopReason;
@@ -466,6 +480,13 @@ window.__ModuleLoader__.load({
     const HISTORY = 16;
     // A shorter-lived call than this never gets its own stage: the newest wins.
     const SWITCH_DEBOUNCE_MS = 260;
+    // Context injections: how far back to look, how long one holds the stage
+    // before the thinking it feeds, and how much of each one is shown.
+    const CONTEXT_SCAN = 40;
+    const CONTEXT_HOLD_MS = 1800;
+    const CTX_GROUP_MS = 3000;
+    const CTX_LINES = 8;
+    const CTX_LINE_CHARS = 200;
     // Pending questions are rendered by DSH's own composer panel, so the dock
     // stages no question view and steps aside while one is pending.
 
@@ -476,7 +497,8 @@ window.__ModuleLoader__.load({
       return undefined;
     }
 
-    function buildModel(chat) {
+    function buildModel(chat, now) {
+      if (now === undefined) now = Date.now();
       const empty = { history: [], live: null };
       if (!chat || !chat.nodes) return empty;
       const legacy = chat.legacy || {};
@@ -509,8 +531,11 @@ window.__ModuleLoader__.load({
 
       // A background subagent finishing wakes this agent with a durable
       // `subagent-settled` context message; surface it as its own activity.
+      // Every other non-user context message of this turn is a context
+      // injection (instruction files, skill catalog, recalled sessions...).
       let settledNotice = null;
-      for (let i = order.length - 1; i >= 0 && i >= order.length - 12; i--) {
+      const injections = [];
+      for (let i = order.length - 1; i >= 0 && i >= order.length - CONTEXT_SCAN; i--) {
         const node = chat.nodes.get(order[i]);
         if (!node) continue;
         const nt = nodeTurn(node);
@@ -518,17 +543,25 @@ window.__ModuleLoader__.load({
         const data = node.data && (node.data.message || node.data.node || node.data);
         const src = data && data.source;
         if (src && src.kind === 'subagent-settled') {
-          settledNotice = { id: 'settled:' + (data.seq || node.anchorSeq || i), type: 'agent-settled', source: src,
-            text: contentText(data.content), at: data.time || 0, running: false };
-          break;
+          if (!settledNotice) {
+            settledNotice = { id: 'settled:' + (data.seq || node.anchorSeq || i), type: 'agent-settled', source: src,
+              text: contentText(data.content), at: data.time || 0, running: false };
+          }
+          continue;
+        }
+        const isCtx = (node.kind === 'context' || node.kind === 'turn-trigger' || (data && data.kind === 'context'))
+          && !(src && src.kind === 'retry');
+        // Context recorded outside this turn (a session baseline) has no turn.
+        if (isCtx && data && nt !== undefined && (turn === undefined || nt === turn)) {
+          injections.push({ seq: data.seq !== undefined ? data.seq : (node.anchorSeq !== undefined ? node.anchorSeq : i), at: data.time || 0, entry: contextEntry(data) });
         }
       }
 
       const allItems = Array.from(byId.values()).sort((a, b) => (a.at || 0) - (b.at || 0));
-      if (settledNotice) {
-        allItems.push(settledNotice);
-        allItems.sort((a, b) => (a.at || 0) - (b.at || 0));
-      }
+      if (settledNotice) allItems.push(settledNotice);
+      const ctxGroups = groupInjections(injections, allItems);
+      for (const g of ctxGroups) allItems.push(g);
+      allItems.sort((a, b) => (a.at || 0) - (b.at || 0));
       // Questions keep DSH's own panel: the dock neither stages nor lists them,
       // and it steps aside entirely while one is pending.
       const isQuestion = (x) => x.type === 'tool' && familyOf(x.block).view === 'question';
@@ -543,6 +576,11 @@ window.__ModuleLoader__.load({
       // A completion notice is the newest event until a tool call starts after
       // it, so it holds the stage instead of the follow-up thinking.
       const noticeFresh = !!(settledNotice && (!lastTool || settledNotice.at >= (lastTool.at || 0)));
+      // A context injection holds the stage for a beat, then yields to the
+      // thinking or reply it feeds; a tool call takes over at once.
+      const lastCtx = ctxGroups.length ? ctxGroups[ctxGroups.length - 1] : null;
+      const ctxFresh = !!(lastCtx && (!lastTool || lastCtx.lastAt >= (lastTool.at || 0)));
+      const streamed = streamedItem(partial);
       if (runningItems.length > 0) {
         // Parallel calls are one batch: always stage the newest member of the
         // batch, even after it settles, instead of flipping between siblings.
@@ -552,19 +590,109 @@ window.__ModuleLoader__.load({
         live = Object.assign({}, live, { parallel: runningItems.length });
       } else if (noticeFresh) {
         live = settledNotice;
-      } else if (partial && partial.blocks && partial.blocks.length > 0) {
-        const blocks = partial.blocks;
-        const last = blocks[blocks.length - 1];
-        if (last && (last.kind === 'reasoning' || last.kind === 'text')) {
-          let text = '';
-          for (let j = blocks.length - 1; j >= 0 && blocks[j].kind === last.kind; j--) text = (blocks[j].text || '') + text;
-          if (text.trim() !== '') live = { id: `${last.kind}:${partial.turn}:${partial.step}`, type: last.kind === 'reasoning' ? 'think' : 'reply', text, running: true };
-        }
+      } else if (ctxFresh && (!streamed || now - lastCtx.lastAt < CONTEXT_HOLD_MS)) {
+        live = lastCtx;
+      } else if (streamed) {
+        live = streamed;
       }
       if (!live && settledNotice && (!lastTool || settledNotice.at >= (lastTool.at || 0))) live = settledNotice;
+      if (!live && ctxFresh) live = lastCtx;
       if (!live && lastTool) live = backgroundLaunch(lastTool) ? { id: 'waiting:' + lastTool.id, type: 'waiting', text: '', running: true } : lastTool;
       if (!live) live = { id: 'waiting', type: 'waiting', text: '', running: true };
       return { history, live };
+    }
+    function streamedItem(partial) {
+      if (!partial || !partial.blocks || partial.blocks.length === 0) return null;
+      const blocks = partial.blocks;
+      const last = blocks[blocks.length - 1];
+      if (!last || (last.kind !== 'reasoning' && last.kind !== 'text')) return null;
+      let text = '';
+      for (let j = blocks.length - 1; j >= 0 && blocks[j].kind === last.kind; j--) text = (blocks[j].text || '') + text;
+      if (text.trim() === '') return null;
+      return { id: `${last.kind}:${partial.turn}:${partial.step}`, type: last.kind === 'reasoning' ? 'think' : 'reply', text, running: true };
+    }
+
+    // ==================================================================
+    // Context injections
+    // ==================================================================
+    function sourceKind(source) { return source && typeof source.kind === 'string' ? source.kind : ''; }
+    // File names, widened to `dir/name` where two paths share a name.
+    function distinctNames(paths) {
+      const names = paths.map(basename);
+      return paths.map((p, i) => {
+        if (names.filter((n) => n === names[i]).length < 2) return names[i];
+        const parts = String(p).replace(/\\/g, '/').split('/').filter(Boolean);
+        return parts.slice(-2).join('/');
+      });
+    }
+    function sourceForm(source) { return source && typeof source.form === 'string' ? source.form : ''; }
+    function clipLines(text, n) {
+      return headLines(String(text || ''), n * 3).lines.filter((l) => l.trim() !== '').slice(0, n)
+        .map((l) => (l.length > CTX_LINE_CHARS ? l.slice(0, CTX_LINE_CHARS) + '…' : l));
+    }
+    // Reduces one durable context message to what the panel shows: a kind,
+    // a title, and a bounded preview. Unknown shapes keep their text.
+    function contextEntry(data) {
+      const src = data.source && typeof data.source === 'object' ? data.source : {};
+      const content = Array.isArray(data.content) ? data.content : [];
+      const kind = sourceKind(src);
+      const form = (data.form && typeof data.form === 'string') ? data.form : sourceForm(src);
+      const producer = data.producer && typeof data.producer.label === 'string' ? data.producer.label : '';
+      const text = contentText(content);
+      const chars = text.length;
+      const tools = content.filter((c) => c && (c.type === 'tool-addition' || c.type === 'tool-removal'));
+      if (tools.length > 0 && tools.length === content.length) {
+        const added = tools.filter((c) => c.type === 'tool-addition').map((c) => String(c.toolName || ''));
+        const removed = tools.filter((c) => c.type === 'tool-removal').map((c) => String(c.toolName || ''));
+        return { kind: 'tools', title: [added.length ? '+' + added.length : '', removed.length ? '−' + removed.length : ''].filter(Boolean).join(' '),
+          lines: added.slice(0, CTX_LINES).map((n) => '+ ' + n).concat(removed.slice(0, CTX_LINES).map((n) => '− ' + n)).slice(0, CTX_LINES), chars: 0 };
+      }
+      if (kind === 'skill-invocation') {
+        return { kind: 'skill', title: typeof src.name === 'string' ? src.name : producer, lines: clipLines(text, CTX_LINES), chars };
+      }
+      if (form === 'instructions' && Array.isArray(src.changes) && src.changes.length > 0) {
+        const lines = src.changes.slice(0, CTX_LINES).map((c) => {
+          const act = c && c.action === 'remove' ? 'ctx.removed' : src.baseline === true ? 'ctx.loaded' : c && c.action === 'set' ? 'ctx.added' : 'ctx.updated';
+          return { act, path: String((c && c.path) || '') };
+        });
+        return { kind: 'instructions', title: distinctNames(lines.map((l) => l.path)).join(', '), lines, chars: 0 };
+      }
+      if (form === 'instructions') {
+        return { kind: 'instructions', textual: true, title: producer || kind, lines: clipLines(text, CTX_LINES), chars };
+      }
+      if (form === 'catalog' && Array.isArray(src.entries)) {
+        return { kind: 'catalog', skills: /skill/.test(kind), title: String(src.entries.length), count: src.entries.length,
+          lines: src.entries.slice(0, CTX_LINES).map((e) => ({ name: String((e && e.name) || ''), desc: firstLine(String((e && e.description) || ''), CTX_LINE_CHARS) })), chars: 0 };
+      }
+      if (form === 'snapshot' && Array.isArray(src.sections)) {
+        return { kind: 'snapshot', title: producer || src.sections.map((s) => String((s && s.name) || '')).filter(Boolean).slice(0, 4).join(', '),
+          lines: src.sections.slice(0, CTX_LINES).map((s) => ({ name: String((s && s.name) || ''), desc: firstLine(String((s && s.text) || ''), CTX_LINE_CHARS) })), chars: 0 };
+      }
+      if ((form === 'recall' || kind === 'session-reference') && Array.isArray(src.references)) {
+        return { kind: 'recall', title: src.references.map((r) => String((r && r.label) || '')).filter(Boolean).join(', '),
+          lines: src.references.slice(0, CTX_LINES).map((r) => ({ name: String((r && r.label) || ''), retained: r && r.retainedMessages, omitted: r && r.omittedMessages })), chars: 0 };
+      }
+      if (form === 'notice' && typeof src.summary === 'string' && src.summary) {
+        return { kind: 'notice', title: firstLine(src.summary, 120), lines: clipLines(text, CTX_LINES), chars };
+      }
+      if (form === 'relay') {
+        return { kind: 'relay', title: producer || (typeof src.senderSessionId === 'string' ? src.senderSessionId.slice(0, 12) : ''), lines: clipLines(text, CTX_LINES), chars };
+      }
+      return { kind: 'other', title: producer || kind, lines: clipLines(text, CTX_LINES), chars };
+    }
+    // Context messages written together (no tool call between them, close in
+    // time) become one activity, so a turn's opening batch is one panel.
+    function groupInjections(injections, items) {
+      const sorted = injections.slice().sort((a, b) => (a.at - b.at) || (a.seq - b.seq));
+      const toolAts = items.filter((x) => x.type === 'tool').map((x) => x.at || 0);
+      const groups = [];
+      for (const inj of sorted) {
+        const g = groups[groups.length - 1];
+        const split = !g || inj.at - g.lastAt > CTX_GROUP_MS || toolAts.some((t) => t > g.lastAt && t <= inj.at);
+        if (split) groups.push({ id: 'ctx:' + inj.seq, type: 'context', entries: [inj.entry], at: inj.at, lastAt: inj.at, running: false });
+        else { g.entries.push(inj.entry); g.lastAt = inj.at; }
+      }
+      return groups;
     }
     // A subagent that was launched to run in the background: its panel should
     // not linger once the launch receipt arrives.
@@ -677,6 +805,7 @@ window.__ModuleLoader__.load({
       lock: ['M4.5 7h7v6.5h-7z', 'M5.8 7V5.3a2.2 2.2 0 0 1 4.4 0V7'],
       check: ['M3.5 8.5 6.5 11.5 12.5 4.5'],
       hourglass: ['M4.5 2h7', 'M4.5 14h7', 'M5.5 2v2.2c0 1.2.6 2.2 1.6 2.9L8 8l.9-.9c1-.7 1.6-1.7 1.6-2.9V2', 'M5.5 14v-2.2c0-1.2.6-2.2 1.6-2.9L8 8l.9.9c1 .7 1.6 1.7 1.6 2.9V14'],
+      inject: ['M6.5 2.5h4l2.5 2.5v8.5h-6.5V11', 'M10.5 2.5V5H13', 'M1.8 8h6', 'M5.6 5.8 7.8 8l-2.2 2.2', 'M9 10.5h2'],
     };
     function Icon({ name, size, stroke }) {
       const paths = ICONS[name] || ICONS.cube;
@@ -1748,6 +1877,65 @@ window.__ModuleLoader__.load({
       }
       return { chips: chips.slice(0, 8), longs: longs.slice(0, 3) };
     }
+    // ------------------------------------------------------------------
+    // Context injection: what entered the model's context this turn.
+    // ------------------------------------------------------------------
+    function ctxKindLabel(e, t) { return t(e.kind === 'catalog' && e.skills ? 'ctx.k.skillCatalog' : 'ctx.k.' + e.kind); }
+    function ctxEntryTitle(e, t) {
+      const label = ctxKindLabel(e, t);
+      if (e.kind === 'catalog') return `${label} ${t('ctx.items', { n: fmtNum(e.count) })}`;
+      return e.title ? `${label} ${e.title}` : label;
+    }
+    function InjectGlyph() {
+      return h('svg', { className: 'tlv-inject-svg', width: 64, height: 64, viewBox: '0 0 64 64', 'aria-hidden': true },
+        h('rect', { className: 'tlv-inject-sheet s3', x: 26, y: 12, width: 26, height: 34, rx: 5 }),
+        h('rect', { className: 'tlv-inject-sheet s2', x: 22, y: 16, width: 26, height: 34, rx: 5 }),
+        h('rect', { className: 'tlv-inject-sheet s1', x: 18, y: 20, width: 26, height: 34, rx: 5 }),
+        [0, 1, 2, 3].map((i) => h('line', { key: i, className: 'tlv-inject-line', x1: 24, x2: i % 2 ? 34 : 38, y1: 30 + i * 6, y2: 30 + i * 6, style: { animationDelay: (i * 0.22).toFixed(2) + 's' } })),
+        h('g', { className: 'tlv-inject-arrow' },
+          h('path', { d: 'M3 37h17', fill: 'none' }),
+          h('path', { d: 'M14 31l6 6-6 6', fill: 'none' })));
+    }
+    function ContextEntry({ e, t, compact }) {
+      const max = compact ? 3 : CTX_LINES;
+      let body = null;
+      if (e.kind === 'instructions' && !e.textual) {
+        body = e.lines.slice(0, max).map((l, i) => h('div', { key: i, className: 'tlv-ctx-row' },
+          h('span', { className: 'tlv-ctx-act', 'data-a': l.act }, t(l.act)), h('span', { className: 'tlv-ctx-path' }, shortPath(l.path, 80))));
+      } else if (e.kind === 'catalog' || e.kind === 'snapshot') {
+        body = e.lines.slice(0, max).map((l, i) => h('div', { key: i, className: 'tlv-ctx-row' },
+          h('span', { className: 'tlv-ctx-name' }, l.name), l.desc ? h('span', { className: 'tlv-ctx-desc' }, l.desc) : null));
+      } else if (e.kind === 'recall') {
+        body = e.lines.slice(0, max).map((l, i) => h('div', { key: i, className: 'tlv-ctx-row' },
+          h('span', { className: 'tlv-ctx-name' }, l.name),
+          typeof l.retained === 'number' ? h('span', { className: 'tlv-ctx-desc' }, t('ctx.retained', { n: fmtNum(l.retained) }) + (l.omitted ? ' · ' + t('ctx.omitted', { n: fmtNum(l.omitted) }) : '')) : null));
+      } else if (e.kind === 'tools') {
+        body = e.lines.slice(0, max).map((l, i) => h('div', { key: i, className: 'tlv-ctx-row tlv-ctx-tool', 'data-sign': l.charAt(0) === '+' ? 'add' : 'del' }, l));
+      } else {
+        body = e.lines.length ? h('div', { className: 'tlv-ctx-text' }, e.lines.slice(0, max).join('\n')) : h('div', { className: 'tlv-dim' }, t('ctx.empty'));
+      }
+      const total = e.kind === 'catalog' ? e.count : e.lines.length;
+      const hidden = Math.max(0, total - Math.min(max, e.lines.length));
+      return h('div', { className: 'tlv-ctx-entry', 'data-k': e.kind },
+        h('div', { className: 'tlv-ctx-head' },
+          h('span', { className: 'tlv-ctx-kind' }, ctxKindLabel(e, t)),
+          h('span', { className: 'tlv-ctx-title' }, e.kind === 'catalog' ? t('ctx.items', { n: fmtNum(e.count) }) : e.title || ''),
+          e.chars ? h('span', { className: 'tlv-ctx-meta' }, t('chars', { n: fmtNum(e.chars) })) : null),
+        h('div', { className: 'tlv-ctx-body' }, body,
+          hidden > 0 ? h('div', { className: 'tlv-ctx-more' }, t('ctx.more', { n: fmtNum(hidden) })) : null));
+    }
+    function ContextView({ item, t }) {
+      const entries = item.entries.slice(0, CTX_LINES);
+      const compact = entries.length > 1;
+      return h('div', { className: 'tlv-stage tlv-ctx' },
+        h('div', { className: 'tlv-think-art' }, h(InjectGlyph),
+          h('div', { className: 'tlv-think-label' }, t('ctx.title')),
+          h('div', { className: 'tlv-think-count' }, t('ctx.count', { n: fmtNum(item.entries.length) }))),
+        h('div', { className: cx('tlv-ctx-list', compact && 'is-grid') },
+          entries.map((e, i) => h(ContextEntry, { key: i, e, t, compact })),
+          item.entries.length > entries.length ? h('div', { className: 'tlv-ctx-more' }, t('ctx.more', { n: fmtNum(item.entries.length - entries.length) })) : null));
+    }
+
     function CardView({ block, t, f }) {
       const settled = isSettled(block);
       const keys = (f.primary || []).concat(PRIMARY_KEYS);
@@ -1777,6 +1965,7 @@ window.__ModuleLoader__.load({
     // Stage switch
     // ==================================================================
     function Stage({ item, t, mode, setMode, sessionId }) {
+      if (item.type === 'context') return h(ContextView, { item, t });
       if (item.type === 'agent-settled') return h(AgentSettledView, { item, t });
       if (item.type !== 'tool') return h(ThinkView, { item, t });
       const b = item.block;
@@ -2073,6 +2262,50 @@ body[data-ds-dark-theme] .tlv-root{--tlv-live:#7d95ff}
 .tlv-sr{display:grid;grid-template-columns:38px minmax(0,1fr);min-width:0}
 .tlv-sr .tlv-dr-tx{white-space:pre-wrap;word-break:break-all;padding-left:6px}
 .tlv-sr[data-t=void]{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--dsw-alias-label-tertiary) 9%,transparent) 0 4px,transparent 4px 8px)}
+
+/* Context injection */
+.tlv-ctx{display:grid;grid-template-columns:124px minmax(0,1fr);--tlv-ctx:#1b98a6;
+  background:radial-gradient(130% 160% at 0% 50%,color-mix(in srgb,var(--tlv-ctx) 12%,transparent),transparent 58%),var(--dsw-alias-bg-layer-2,transparent);
+  box-shadow:inset 0 0 0 .5px var(--dsw-alias-border-l2)}
+body[data-ds-dark-theme] .tlv-ctx{--tlv-ctx:#3cc4d2}
+.tlv-inject-svg{overflow:visible;color:var(--tlv-ctx)}
+.tlv-inject-sheet{stroke:currentColor;stroke-width:1.4;fill:var(--dsw-alias-bg-layer-1,#fff)}
+.tlv-inject-sheet.s3{opacity:.35}.tlv-inject-sheet.s2{opacity:.6}
+.tlv-inject-sheet.s1{fill:color-mix(in srgb,var(--tlv-ctx) 10%,var(--dsw-alias-bg-layer-1,#fff))}
+.tlv-inject-line{stroke:currentColor;stroke-width:2;stroke-linecap:round;opacity:.55;animation:tlv-ctxline 2.4s ease-in-out infinite}
+.tlv-inject-arrow path{stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.tlv-inject-arrow{animation:tlv-ctxin 1.6s cubic-bezier(.3,.7,.3,1) infinite}
+@keyframes tlv-ctxin{0%{transform:translateX(-7px);opacity:0}35%{opacity:1}70%,100%{transform:translateX(0);opacity:1}}
+@keyframes tlv-ctxline{0%,100%{opacity:.25}50%{opacity:.8}}
+.tlv-ctx-list{min-width:0;overflow:auto;padding:10px 14px 12px;display:flex;flex-direction:column;gap:8px}
+.tlv-ctx-list.is-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));align-content:start}
+.tlv-ctx-list.is-grid .tlv-ctx-head{flex-wrap:wrap;height:auto;row-gap:3px}
+.tlv-ctx-list.is-grid .tlv-ctx-title{flex-basis:100%}
+.tlv-ctx-list.is-grid .tlv-ctx-row{flex-direction:column;align-items:stretch;gap:0}
+.tlv-ctx-list.is-grid .tlv-ctx-row>span{max-width:100%;white-space:nowrap}
+.tlv-ctx-list.is-grid .tlv-ctx-row .tlv-ctx-desc{display:none}
+.tlv-ctx-list.is-grid .tlv-ctx-act{display:none}
+.tlv-ctx-list.is-grid [data-k=recall] .tlv-ctx-name{display:none}
+.tlv-ctx-list.is-grid [data-k=recall] .tlv-ctx-desc{display:block}
+.tlv-ctx-entry{border-radius:9px;padding:7px 10px 8px;background:var(--dsw-alias-bg-layer-1,transparent);box-shadow:0 0 0 .5px var(--dsw-alias-border-l2);--k:var(--tlv-ctx)}
+.tlv-ctx-entry[data-k=instructions]{--k:#4d6bfe}.tlv-ctx-entry[data-k=catalog]{--k:#7c5cd6}.tlv-ctx-entry[data-k=skill]{--k:#7c5cd6}
+.tlv-ctx-entry[data-k=recall]{--k:#c98a12}.tlv-ctx-entry[data-k=notice]{--k:#d1495b}.tlv-ctx-entry[data-k=relay]{--k:#2f9e5b}.tlv-ctx-entry[data-k=tools]{--k:#6b7a90}
+.tlv-ctx-head{display:flex;align-items:center;gap:8px;min-width:0;height:20px}
+.tlv-ctx-kind{flex:none;height:18px;line-height:18px;padding:0 7px;border-radius:9px;font-size:11px;font-weight:600;color:var(--k);background:color-mix(in srgb,var(--k) 13%,transparent)}
+.tlv-ctx-title{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.tlv-ctx-meta{flex:none;font-size:11px;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}
+.tlv-ctx-body{margin-top:5px;display:flex;flex-direction:column;gap:2px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary)}
+.tlv-ctx-row{display:flex;align-items:baseline;gap:8px;min-width:0;white-space:nowrap;overflow:hidden}
+.tlv-ctx-act{flex:none;font-size:11px;font-weight:600;color:var(--k)}
+.tlv-ctx-act[data-a="ctx.removed"]{color:var(--tlv-del)}
+.tlv-ctx-path,.tlv-ctx-name{min-width:0;overflow:hidden;text-overflow:ellipsis;font-family:var(--tlv-mono);font-size:11.5px;color:var(--dsw-alias-label-primary)}
+.tlv-ctx-name{flex:none;max-width:42%}
+.tlv-ctx-desc{min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--dsw-alias-label-tertiary)}
+.tlv-ctx-tool{font-family:var(--tlv-mono);font-size:11.5px}
+.tlv-ctx-tool[data-sign=add]{color:var(--tlv-add)}.tlv-ctx-tool[data-sign=del]{color:var(--tlv-del)}
+.tlv-ctx-text{white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:18px;max-height:calc(18px * 8);overflow:hidden}
+.tlv-ctx-entry:not(:only-child) .tlv-ctx-text{max-height:calc(18px * 3)}
+.tlv-ctx-more{font-size:11px;color:var(--dsw-alias-label-tertiary)}
 
 /* Think */
 .tlv-think{display:grid;grid-template-columns:124px minmax(0,1fr);
