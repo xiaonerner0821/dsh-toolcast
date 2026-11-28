@@ -18,8 +18,9 @@ window.__ModuleLoader__.load({
     const NS = 'dsh-toolcast';
     const ZH = {
       'panel': '工具调用实况',
-      'think': '思考', 'reply': '撰写回复', 'waiting': '思考',
-      'thinking': '思考中', 'replying': '撰写中', 'warming': '正在构思下一步…',
+      'think': '思考', 'reply': '撰写回复', 'waiting': '等待响应',
+      'thinking': '思考中', 'replying': '撰写中', 'warming': '已发送，等待模型开始输出…',
+      'warmingSub': '模型返回思考、回复或工具调用后，这里会立即切换到对应面板。',
       'chars': '%n% 字', 'lines': '%n% 行', 'charsLong': '%n% 字符',
       'parallel': '+%n% 并行', 'follow': '回到最新', 'collapse': '折叠实况面板', 'expand': '展开实况面板',
       'history': '本轮工具调用', 'diffMode': 'Diff 显示模式',
@@ -61,8 +62,9 @@ window.__ModuleLoader__.load({
     };
     const EN = {
       'panel': 'Live tool view',
-      'think': 'Thinking', 'reply': 'Writing reply', 'waiting': 'Thinking',
-      'thinking': 'Thinking', 'replying': 'Writing', 'warming': 'Planning the next step…',
+      'think': 'Thinking', 'reply': 'Writing reply', 'waiting': 'Waiting',
+      'thinking': 'Thinking', 'replying': 'Writing', 'warming': 'Sent. Waiting for the model to start…',
+      'warmingSub': 'This switches to the matching panel as soon as the model streams thinking, a reply or a tool call.',
       'chars': '%n% chars', 'lines': '%n% lines', 'charsLong': '%n% chars',
       'parallel': '+%n% parallel', 'follow': 'Follow latest', 'collapse': 'Collapse live view', 'expand': 'Expand live view',
       'history': 'Tool calls this turn', 'diffMode': 'Diff layout',
@@ -387,7 +389,7 @@ window.__ModuleLoader__.load({
 
     function describe(item, t) {
       if (item.type === 'think') return { title: t('think'), sum: t('chars', { n: fmtNum(item.text.length) }), icon: 'brain', mono: false, acc: 'blue' };
-      if (item.type === 'waiting') return { title: t('waiting'), sum: t('warming'), icon: 'brain', mono: false, acc: 'blue' };
+      if (item.type === 'waiting') return { title: t('waiting'), sum: t('warming'), icon: 'hourglass', mono: false, acc: 'slate' };
       if (item.type === 'reply') return { title: t('reply'), sum: firstLine(item.text.split('\n').filter(Boolean).pop() || '', 90), icon: 'quill', mono: false, acc: 'blue' };
       if (item.type === 'agent-settled') {
         const r = item.source && item.source.stopReason;
@@ -674,6 +676,7 @@ window.__ModuleLoader__.load({
       follow: ['M8 2.5v8', 'M4.5 7.5 8 11l3.5-3.5', 'M3.5 13.5h9'],
       lock: ['M4.5 7h7v6.5h-7z', 'M5.8 7V5.3a2.2 2.2 0 0 1 4.4 0V7'],
       check: ['M3.5 8.5 6.5 11.5 12.5 4.5'],
+      hourglass: ['M4.5 2h7', 'M4.5 14h7', 'M5.5 2v2.2c0 1.2.6 2.2 1.6 2.9L8 8l.9-.9c1-.7 1.6-1.7 1.6-2.9V2', 'M5.5 14v-2.2c0-1.2.6-2.2 1.6-2.9L8 8l.9.9c1 .7 1.6 1.7 1.6 2.9V14'],
     };
     function Icon({ name, size, stroke }) {
       const paths = ICONS[name] || ICONS.cube;
@@ -1283,6 +1286,13 @@ window.__ModuleLoader__.load({
         links.map(([a, b], i) => h('line', { key: 'l' + i, className: 'tlv-syn', x1: dots[a][0], y1: dots[a][1], x2: dots[b][0], y2: dots[b][1], style: { animationDelay: (i * 0.23).toFixed(2) + 's' } })),
         dots.map(([x, y], i) => h('circle', { key: 'd' + i, className: 'tlv-neuron', cx: x, cy: y, r: 1.9, style: { animationDelay: (i * 0.31).toFixed(2) + 's' } })));
     }
+    // Shown between sending and the first streamed token: nothing is being
+    // thought yet, so it must not look like the thinking panel.
+    function WaitArt() {
+      return h('div', { className: 'tlv-wait-art', 'aria-hidden': true },
+        h('span', { className: 'tlv-wait-ring' }), h('span', { className: 'tlv-wait-ring r2' }),
+        h('span', { className: 'tlv-wait-dots' }, h('i'), h('i'), h('i')));
+    }
     function ThinkView({ item, t }) {
       const kind = item.type;
       const text = item.text || '';
@@ -1290,6 +1300,14 @@ window.__ModuleLoader__.load({
       const cut = Math.max(tail.lastIndexOf('\n'), tail.lastIndexOf('。'), tail.lastIndexOf('. '));
       const head = cut > 0 ? tail.slice(0, cut + 1) : '';
       const fresh = cut > 0 ? tail.slice(cut + 1) : tail;
+      if (kind === 'waiting') {
+        return h('div', { className: 'tlv-stage tlv-think is-wait' },
+          h('div', { className: 'tlv-think-art' }, h(WaitArt),
+            h('div', { className: 'tlv-think-label' }, t('waiting'))),
+          h('div', { className: 'tlv-think-text is-wait' },
+            h('div', { className: 'tlv-wait-msg' }, t('warming')),
+            h('div', { className: 'tlv-dim tlv-wait-sub' }, t('warmingSub'))));
+      }
       const label = kind === 'reply' ? t('replying') : t('thinking');
       return h('div', { className: cx('tlv-stage tlv-think', kind === 'reply' && 'is-reply') },
         h('div', { className: 'tlv-think-art' },
@@ -1297,12 +1315,10 @@ window.__ModuleLoader__.load({
           h('div', { className: 'tlv-think-label' }, h('span', { className: 'tlv-shimmer' }, label)),
           text ? h('div', { className: 'tlv-think-count' }, t('chars', { n: fmtNum(text.length) })) : null),
         h('div', { className: 'tlv-think-text' },
-          kind === 'waiting'
-            ? h('div', { className: 'tlv-think-wait' }, [86, 64, 74].map((w, i) => h('span', { key: i, className: 'tlv-skel-bar', style: { width: w + '%', animationDelay: (i * 0.18) + 's' } })), h('div', { className: 'tlv-dim' }, t('warming')))
-            : h('div', { className: 'tlv-think-flow' },
-              head ? h('span', { className: 'tlv-think-old' }, head) : null,
-              h('span', { className: 'tlv-think-new' }, fresh),
-              h('span', { className: 'tlv-caret' }))));
+          h('div', { className: 'tlv-think-flow' },
+            head ? h('span', { className: 'tlv-think-old' }, head) : null,
+            h('span', { className: 'tlv-think-new' }, fresh),
+            h('span', { className: 'tlv-caret' }))));
     }
 
     // ==================================================================
@@ -1496,8 +1512,7 @@ window.__ModuleLoader__.load({
           state === 'bg' ? h(Pill, { tone: 'live' }, h('span', { className: 'tlv-bg-dot' }), t('agentBg')) : h(StatePill, { block, t })),
         h('div', { className: 'tlv-agent-main', ref, onScroll },
           h('div', { className: 'tlv-agent-head' },
-            h('div', { className: 'tlv-agent-desc' }, desc || (name === 'send_message' && agent ? '→ @' + agent : t(isLaunch ? 'n.subagent' : 'n.send_message'))),
-            prompt ? h('span', { className: 'tlv-agent-len' }, t('charsLong', { n: fmtNum(prompt.length) })) : null),
+            h('div', { className: 'tlv-agent-desc' }, desc || (name === 'send_message' && agent ? '→ @' + agent : t(isLaunch ? 'n.subagent' : 'n.send_message')))),
           prompt ? h('div', { className: 'tlv-thread' },
             h('div', { className: 'tlv-thread-h' }, h('span', { className: 'tlv-thread-dot is-out' }), t('agentTask'),
               h('span', { className: 'tlv-thread-n' }, t('charsLong', { n: fmtNum(prompt.length) }))),
@@ -2082,6 +2097,19 @@ window.__ModuleLoader__.load({
 .tlv-think-old{color:var(--dsw-alias-label-tertiary)}
 .tlv-think-new{color:var(--dsw-alias-label-primary)}
 .tlv-think-wait{display:flex;flex-direction:column;gap:2px;font-size:12px}
+.tlv-think.is-wait{background:radial-gradient(130% 160% at 0% 50%,color-mix(in srgb,var(--dsw-alias-label-tertiary) 10%,transparent),transparent 58%),var(--dsw-alias-bg-layer-2,transparent)}
+.tlv-think.is-wait .tlv-think-label{color:var(--dsw-alias-label-secondary);font-weight:600}
+.tlv-think-text.is-wait{justify-content:center;-webkit-mask-image:none;mask-image:none;gap:4px}
+.tlv-wait-msg{font-size:13.5px;font-weight:500;color:var(--dsw-alias-label-primary)}
+.tlv-wait-sub{font-size:12px;line-height:18px}
+.tlv-wait-art{position:relative;display:grid;place-items:center;width:64px;height:64px}
+.tlv-wait-ring{position:absolute;inset:8px;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--dsw-alias-label-tertiary) 55%,transparent);animation:tlv-waitring 2.4s ease-out infinite}
+.tlv-wait-ring.r2{animation-delay:1.2s}
+.tlv-wait-dots{display:flex;gap:4px}
+.tlv-wait-dots i{width:6px;height:6px;border-radius:50%;background:var(--dsw-alias-label-secondary);animation:tlv-waitdot 1.2s ease-in-out infinite}
+.tlv-wait-dots i:nth-child(2){animation-delay:.15s}.tlv-wait-dots i:nth-child(3){animation-delay:.3s}
+@keyframes tlv-waitring{0%{opacity:.7;transform:scale(.55)}100%{opacity:0;transform:scale(1.25)}}
+@keyframes tlv-waitdot{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
 
 /* Search */
 .tlv-sbar{display:flex;align-items:center;gap:8px;flex:none;height:34px;margin:10px 12px 6px;padding:0 6px 0 12px;border-radius:17px;
@@ -2290,7 +2318,7 @@ window.__ModuleLoader__.load({
     }
 
     if (typeof window !== 'undefined' && window.__TLV_TEST__) {
-      window.__TLV_TEST__.api = { buildModel, diffLines, hunkify, markPairs, splitRows, parsePatch, familyOf, describe, parseLinks, makeT, statusOf, shellExit, langOf, headLines, tailLines, clipText, parseReadResult };
+      window.__TLV_TEST__.api = { buildModel, diffLines, hunkify, markPairs, splitRows, parsePatch, familyOf, describe, parseLinks, makeT, statusOf, shellExit, langOf, headLines, tailLines, clipText, parseReadResult, ICONS, LiveDock, CSS };
     }
 
     return {

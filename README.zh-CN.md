@@ -2,7 +2,27 @@
 
 中文 · [English](README.md)
 
-**看着 AI 干活，一次一个工具调用。** dsh-toolcast 是一个 DeepSeek Harness（DSH）插件：AI 工作期间，在对话输入框上方放一块实况面板，始终跟随最新的活动，并把每类工具调用画成你脑海里的样子：
+**看着 AI 干活，一次一个工具调用。** dsh-toolcast 是一个 DeepSeek Harness（DSH）插件：AI 工作期间，在对话输入框上方放一块实况面板，始终跟随最新的活动，并把每类工具调用画成你脑海里的样子。
+
+<p align="center"><img src="docs/media/toolcast-zh.gif" alt="dsh-toolcast 依次呈现思考、读取、编辑、写入、运行测试、搜索、网络搜索和子代理" width="760"></p>
+
+<p align="center"><a href="docs/media/toolcast-demo-zh.mp4">▶ 观看 33 秒演示视频（MP4）</a></p>
+
+## 每类工具都有自己的面板
+
+| 终端 | Git Diff（统一 / 并排） |
+|---|---|
+| ![终端面板](docs/screenshots/zh-terminal.png) | ![Diff 面板](docs/screenshots/zh-diff.png) |
+| **代码编辑器** | **思考** |
+| ![编辑器面板](docs/screenshots/zh-editor.png) | ![思考面板](docs/screenshots/zh-think.png) |
+| **搜索** | **网页** |
+| ![搜索面板](docs/screenshots/zh-search.png) | ![网页面板](docs/screenshots/zh-web.png) |
+| **子代理** | **暗色主题** |
+| ![子代理面板](docs/screenshots/zh-agent.png) | ![暗色主题下的并排 Diff](docs/screenshots/zh-split-dark.png) |
+
+以上面板和演示视频均由插件自身组件配合示例数据渲染。
+
+## 覆盖的工具调用
 
 | 调用 | 面板 |
 |---|---|

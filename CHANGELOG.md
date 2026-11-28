@@ -12,3 +12,4 @@ First public release.
 - Scrolling inside a panel no longer stops the transcript from following its newest message.
 - Bounded rendering for large files, logs and replies.
 - Chinese and English UI text; light and dark themes; reduced-motion and forced-colors support.
+- The placeholder shown between sending a message and the first streamed token is a distinct "Waiting" state, no longer drawn as thinking.

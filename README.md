@@ -2,7 +2,27 @@
 
 [中文](README.zh-CN.md) · English
 
-**Watch your AI work, one tool call at a time.** dsh-toolcast is a DeepSeek Harness (DSH) plugin that places a live panel above the composer while the agent runs. The panel always follows the newest activity and draws each kind of tool call the way you would picture it:
+**Watch your AI work, one tool call at a time.** dsh-toolcast is a DeepSeek Harness (DSH) plugin that places a live panel above the composer while the agent runs. The panel always follows the newest activity and draws each kind of tool call the way you would picture it.
+
+<p align="center"><img src="docs/media/toolcast-en.gif" alt="dsh-toolcast following an agent through thinking, read, edit, write, a test run, search, web search and a subagent" width="760"></p>
+
+<p align="center"><a href="docs/media/toolcast-demo-en.mp4">▶ Watch the 33-second demo (MP4)</a></p>
+
+## A panel for every tool
+
+| Terminal | Git diff (unified / split) |
+|---|---|
+| ![Terminal panel](docs/screenshots/en-terminal.png) | ![Diff panel](docs/screenshots/en-diff.png) |
+| **Code editor** | **Thinking** |
+| ![Editor panel](docs/screenshots/en-editor.png) | ![Thinking panel](docs/screenshots/en-think.png) |
+| **Search** | **Web** |
+| ![Search panel](docs/screenshots/en-search.png) | ![Web panel](docs/screenshots/en-web.png) |
+| **Subagent** | **Dark theme** |
+| ![Subagent panel](docs/screenshots/en-agent.png) | ![Diff in dark theme](docs/screenshots/en-split-dark.png) |
+
+The panels and the demo are rendered from the plugin's own components with sample data.
+
+## Tool calls covered
 
 | Tool call | Panel |
 |---|---|
