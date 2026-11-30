@@ -28,6 +28,7 @@ window.__ModuleLoader__.load({
       'warmingSub': '模型返回思考、回复或工具调用后，这里会立即切换到对应面板。',
       'chars': '%n% 字', 'lines': '%n% 行', 'charsLong': '%n% 字符',
       'parallel': '+%n% 并行', 'follow': '回到最新', 'collapse': '折叠实况面板', 'expand': '展开实况面板',
+      'resize': '调整面板高度', 'resizeHint': '拖动调整高度，双击恢复默认；也可用上下方向键',
       'history': '本轮工具调用', 'diffMode': 'Diff 显示模式',
       'running': '运行中', 'preparing': '生成参数', 'waitingOutput': '命令执行中，输出将在结束后显示',
       'background': '已在后台启动', 'exit': '退出码 %n%', 'signal': '信号 %n%',
@@ -77,6 +78,7 @@ window.__ModuleLoader__.load({
       'warmingSub': 'This switches to the matching panel as soon as the model streams thinking, a reply or a tool call.',
       'chars': '%n% chars', 'lines': '%n% lines', 'charsLong': '%n% chars',
       'parallel': '+%n% parallel', 'follow': 'Follow latest', 'collapse': 'Collapse live view', 'expand': 'Expand live view',
+      'resize': 'Resize panel', 'resizeHint': 'Drag to resize, double-click to reset; arrow keys work too',
       'history': 'Tool calls this turn', 'diffMode': 'Diff layout',
       'running': 'Running', 'preparing': 'Preparing', 'waitingOutput': 'Command running; output appears when it finishes',
       'background': 'Started in background', 'exit': 'exit %n%', 'signal': 'signal %n%',
@@ -438,7 +440,7 @@ window.__ModuleLoader__.load({
         case 'search':
           sum = pickText(b, ['pattern', 'query', 'symbol']) || ''; mono = name !== 'session_search'; break;
         case 'web': {
-          const url = pickText(b, ['url']);
+          const url = readableUrl(pickText(b, ['url']));
           const qs = aValue(b, 'queries');
           sum = url || pickText(b, ['query']) || (Array.isArray(qs) ? qs.join(' · ') : '');
           mono = !!url;
@@ -486,6 +488,9 @@ window.__ModuleLoader__.load({
     const CONTEXT_HOLD_MS = 1800;
     const CTX_GROUP_MS = 3000;
     const CTX_LINES = 8;
+    // Stored per entry so a taller panel has more to show; the view decides
+    // how many fit.
+    const CTX_KEEP = 32;
     const CTX_LINE_CHARS = 200;
     // Pending questions are rendered by DSH's own composer panel, so the dock
     // stages no question view and steps aside while one is pending.
@@ -645,40 +650,40 @@ window.__ModuleLoader__.load({
         const added = tools.filter((c) => c.type === 'tool-addition').map((c) => String(c.toolName || ''));
         const removed = tools.filter((c) => c.type === 'tool-removal').map((c) => String(c.toolName || ''));
         return { kind: 'tools', title: [added.length ? '+' + added.length : '', removed.length ? '−' + removed.length : ''].filter(Boolean).join(' '),
-          lines: added.slice(0, CTX_LINES).map((n) => '+ ' + n).concat(removed.slice(0, CTX_LINES).map((n) => '− ' + n)).slice(0, CTX_LINES), chars: 0 };
+          lines: added.slice(0, CTX_KEEP).map((n) => '+ ' + n).concat(removed.slice(0, CTX_KEEP).map((n) => '− ' + n)).slice(0, CTX_KEEP), chars: 0 };
       }
       if (kind === 'skill-invocation') {
-        return { kind: 'skill', title: typeof src.name === 'string' ? src.name : producer, lines: clipLines(text, CTX_LINES), chars };
+        return { kind: 'skill', title: typeof src.name === 'string' ? src.name : producer, lines: clipLines(text, CTX_KEEP), chars };
       }
       if (form === 'instructions' && Array.isArray(src.changes) && src.changes.length > 0) {
-        const lines = src.changes.slice(0, CTX_LINES).map((c) => {
+        const lines = src.changes.slice(0, CTX_KEEP).map((c) => {
           const act = c && c.action === 'remove' ? 'ctx.removed' : src.baseline === true ? 'ctx.loaded' : c && c.action === 'set' ? 'ctx.added' : 'ctx.updated';
           return { act, path: String((c && c.path) || '') };
         });
         return { kind: 'instructions', title: distinctNames(lines.map((l) => l.path)).join(', '), lines, chars: 0 };
       }
       if (form === 'instructions') {
-        return { kind: 'instructions', textual: true, title: producer || kind, lines: clipLines(text, CTX_LINES), chars };
+        return { kind: 'instructions', textual: true, title: producer || kind, lines: clipLines(text, CTX_KEEP), chars };
       }
       if (form === 'catalog' && Array.isArray(src.entries)) {
         return { kind: 'catalog', skills: /skill/.test(kind), title: String(src.entries.length), count: src.entries.length,
-          lines: src.entries.slice(0, CTX_LINES).map((e) => ({ name: String((e && e.name) || ''), desc: firstLine(String((e && e.description) || ''), CTX_LINE_CHARS) })), chars: 0 };
+          lines: src.entries.slice(0, CTX_KEEP).map((e) => ({ name: String((e && e.name) || ''), desc: firstLine(String((e && e.description) || ''), CTX_LINE_CHARS) })), chars: 0 };
       }
       if (form === 'snapshot' && Array.isArray(src.sections)) {
         return { kind: 'snapshot', title: producer || src.sections.map((s) => String((s && s.name) || '')).filter(Boolean).slice(0, 4).join(', '),
-          lines: src.sections.slice(0, CTX_LINES).map((s) => ({ name: String((s && s.name) || ''), desc: firstLine(String((s && s.text) || ''), CTX_LINE_CHARS) })), chars: 0 };
+          lines: src.sections.slice(0, CTX_KEEP).map((s) => ({ name: String((s && s.name) || ''), desc: firstLine(String((s && s.text) || ''), CTX_LINE_CHARS) })), chars: 0 };
       }
       if ((form === 'recall' || kind === 'session-reference') && Array.isArray(src.references)) {
         return { kind: 'recall', title: src.references.map((r) => String((r && r.label) || '')).filter(Boolean).join(', '),
-          lines: src.references.slice(0, CTX_LINES).map((r) => ({ name: String((r && r.label) || ''), retained: r && r.retainedMessages, omitted: r && r.omittedMessages })), chars: 0 };
+          lines: src.references.slice(0, CTX_KEEP).map((r) => ({ name: String((r && r.label) || ''), retained: r && r.retainedMessages, omitted: r && r.omittedMessages })), chars: 0 };
       }
       if (form === 'notice' && typeof src.summary === 'string' && src.summary) {
-        return { kind: 'notice', title: firstLine(src.summary, 120), lines: clipLines(text, CTX_LINES), chars };
+        return { kind: 'notice', title: firstLine(src.summary, 120), lines: clipLines(text, CTX_KEEP), chars };
       }
       if (form === 'relay') {
-        return { kind: 'relay', title: producer || (typeof src.senderSessionId === 'string' ? src.senderSessionId.slice(0, 12) : ''), lines: clipLines(text, CTX_LINES), chars };
+        return { kind: 'relay', title: producer || (typeof src.senderSessionId === 'string' ? src.senderSessionId.slice(0, 12) : ''), lines: clipLines(text, CTX_KEEP), chars };
       }
-      return { kind: 'other', title: producer || kind, lines: clipLines(text, CTX_LINES), chars };
+      return { kind: 'other', title: producer || kind, lines: clipLines(text, CTX_KEEP), chars };
     }
     // Context messages written together (no tool call between them, close in
     // time) become one activity, so a turn's opening batch is one panel.
@@ -1219,7 +1224,7 @@ window.__ModuleLoader__.load({
       const settled = isSettled(block);
       const streaming = !settled && !aDone(block, src.key);
       // Only the newest lines are rendered; the total comes from a newline count.
-      const tail = tailLines(content.replace(/\r\n/g, '\n'), Math.round(MAX_LINES * 0.6));
+      const tail = tailLines(content.replace(/\r\n/g, '\n'), MAX_LINES);
       const lines = tail.lines;
       if (!streaming && lines.length > 1 && lines[lines.length - 1] === '') lines.pop();
       const total = content === '' ? 0 : tail.more + lines.length;
@@ -1425,7 +1430,7 @@ window.__ModuleLoader__.load({
     function ThinkView({ item, t }) {
       const kind = item.type;
       const text = item.text || '';
-      const tail = text.length > 1600 ? text.slice(-1600) : text;
+      const tail = text.length > 3200 ? text.slice(-3200) : text;
       const cut = Math.max(tail.lastIndexOf('\n'), tail.lastIndexOf('。'), tail.lastIndexOf('. '));
       const head = cut > 0 ? tail.slice(0, cut + 1) : '';
       const fresh = cut > 0 ? tail.slice(cut + 1) : tail;
@@ -1542,8 +1547,16 @@ window.__ModuleLoader__.load({
       }
       return out;
     }
+    // Percent-encoded URLs (non-ASCII queries) read as noise; show them decoded.
+    function readableUrl(u) {
+      // A URL still streaming in can end inside a %XX escape; drop that tail.
+      const s = String(u || '').replace(/%[0-9A-Fa-f]?$/, '');
+      try { return decodeURI(s); } catch { /* fall through */ }
+      // Decode what can be decoded, escape by escape.
+      return s.replace(/(?:%[0-9A-Fa-f]{2})+/g, (m) => { try { return decodeURIComponent(m); } catch { return m; } });
+    }
     function WebView({ block, t }) {
-      const url = pickText(block, ['url']);
+      const url = readableUrl(pickText(block, ['url']));
       const qs = aValue(block, 'queries');
       const query = pickText(block, ['query']) || (Array.isArray(qs) ? qs.join(' · ') : '');
       const settled = isSettled(block);
@@ -1704,6 +1717,8 @@ window.__ModuleLoader__.load({
 
     // Resolves a durable image through the same Gateway-authorized, per-Session
     // cached loader the chat transcript uses.
+    // Resolves the attachment URL, retrying a few times: right after a tool
+    // settles the attachment can still be on its way into the store.
     function useImageUrl(sessionId, attachment) {
       const svc = uiConversationSvc;
       const peek = () => {
@@ -1711,21 +1726,31 @@ window.__ModuleLoader__.load({
       };
       const [url, setUrl] = useState(peek);
       const [failed, setFailed] = useState(false);
+      const [attempt, setAttempt] = useState(0);
       const key = attachment ? attachment.attachmentId : '';
+      useEffect(() => { setAttempt(0); }, [sessionId, key]);
       useEffect(() => {
         setFailed(false);
         if (!svc || !sessionId || !attachment) { setUrl(undefined); return undefined; }
-        const cached = peek();
+        const cached = attempt === 0 ? peek() : undefined;
         if (cached) { setUrl(cached); return undefined; }
         let alive = true;
+        let timer = 0;
         Promise.resolve().then(() => svc.imageUrl(sessionId, attachment)).then(
           (u) => { if (alive) setUrl(u); },
-          () => { if (alive) setFailed(true); },
+          () => {
+            if (!alive) return;
+            if (attempt < IMAGE_RETRIES) timer = setTimeout(() => { if (alive) setAttempt(attempt + 1); }, 600 * (attempt + 1));
+            else setFailed(true);
+          },
         );
-        return () => { alive = false; };
-      }, [sessionId, key]);
-      return { url, failed };
+        return () => { alive = false; if (timer) clearTimeout(timer); };
+      }, [sessionId, key, attempt]);
+      // An <img> that fails to decode asks for a fresh URL once more.
+      const retry = () => { if (attempt < IMAGE_RETRIES) { setUrl(undefined); setAttempt(attempt + 1); } else setFailed(true); };
+      return { url, failed, retry };
     }
+    const IMAGE_RETRIES = 3;
     function firstImageRef(block) {
       if (!isSettled(block)) return null;
       for (const c of block.content || []) {
@@ -1773,22 +1798,63 @@ window.__ModuleLoader__.load({
       } catch { return []; }
     }
 
-    // Large preview that follows the thumbnail while the pointer rests on it.
-    function HoverPreview({ url, anchor, w, hgt, alt }) {
-      if (!anchor || !url || !ReactDOM || typeof ReactDOM.createPortal !== 'function') return null;
-      const r = anchor.getBoundingClientRect();
+    // Large preview shown while the pointer rests on the thumbnail: centred in
+    // the window, as big as the window allows (small images are enlarged up
+    // to 4x), with the name and size underneath. It never takes pointer
+    // events, so it cannot hold itself open; it closes on pointer leave and,
+    // as a backstop, whenever the pointer is no longer over the thumbnail,
+    // the page scrolls, the window loses focus or Escape is pressed.
+    function useHoverPreview(enabled) {
+      const [anchor, setAnchor] = useState(null);
+      useEffect(() => {
+        if (!anchor) return undefined;
+        const close = () => setAnchor(null);
+        const onMove = (e) => {
+          if (!anchor.isConnected) { close(); return; }
+          const r = anchor.getBoundingClientRect();
+          if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) close();
+        };
+        const onKey = (e) => { if (e.key === 'Escape') close(); };
+        window.addEventListener('pointermove', onMove, true);
+        window.addEventListener('scroll', close, true);
+        window.addEventListener('blur', close);
+        window.addEventListener('keydown', onKey, true);
+        document.addEventListener('visibilitychange', close);
+        return () => {
+          window.removeEventListener('pointermove', onMove, true);
+          window.removeEventListener('scroll', close, true);
+          window.removeEventListener('blur', close);
+          window.removeEventListener('keydown', onKey, true);
+          document.removeEventListener('visibilitychange', close);
+        };
+      }, [anchor]);
+      useEffect(() => { if (!enabled) setAnchor(null); }, [enabled]);
+      return {
+        anchor,
+        bind: {
+          onPointerEnter: (e) => { if (enabled) setAnchor(e.currentTarget); },
+          onPointerLeave: () => setAnchor(null),
+        },
+      };
+    }
+    function HoverPreview({ url, w, hgt, name, meta }) {
+      if (!url || !ReactDOM || typeof ReactDOM.createPortal !== 'function') return null;
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      const maxW = Math.min(vw * 0.62, 960);
-      const maxH = Math.min(vh * 0.62, 720);
-      const scale = w && hgt ? Math.min(maxW / w, maxH / hgt, 2) : 1;
-      const pw = w && hgt ? Math.round(w * scale) : Math.round(maxW);
-      const ph = w && hgt ? Math.round(hgt * scale) : Math.round(maxH);
-      const left = Math.max(12, Math.min(vw - pw - 12, r.left + r.width / 2 - pw / 2));
-      const above = r.top - ph - 14 >= 12;
-      const top = above ? r.top - ph - 14 : Math.min(vh - ph - 12, r.bottom + 14);
-      return ReactDOM.createPortal(h('div', { className: 'tlv-zoom', style: { left: left + 'px', top: top + 'px', width: pw + 'px', height: ph + 'px' }, 'aria-hidden': true },
-        h('img', { src: url, alt: alt || '' })), document.body);
+      const maxW = Math.max(240, vw - 96);
+      const maxH = Math.max(200, vh - 150);
+      const scale = w && hgt ? Math.min(maxW / w, maxH / hgt, 4) : 1;
+      const pw = w && hgt ? Math.round(w * scale) : Math.round(Math.min(maxW, 960));
+      const ph = w && hgt ? Math.round(hgt * scale) : Math.round(Math.min(maxH, 640));
+      // Pixel art and icons stay crisp when blown up a lot.
+      const crisp = scale >= 3 && w && w <= 256;
+      return ReactDOM.createPortal(
+        h('div', { className: 'tlv-zoom-layer', 'aria-hidden': true },
+          h('figure', { className: 'tlv-zoom' },
+            h('div', { className: 'tlv-zoom-frame', style: { width: pw + 'px', height: ph + 'px' } },
+              h('img', { src: url, alt: '', style: crisp ? { imageRendering: 'pixelated' } : undefined })),
+            h('figcaption', { className: 'tlv-zoom-cap' }, h('b', null, name), meta ? h('span', null, meta) : null))),
+        document.body);
     }
 
     function ImageView({ block, t, sessionId }) {
@@ -1796,11 +1862,10 @@ window.__ModuleLoader__.load({
       const settled = isSettled(block);
       const text = settled ? resultText(block) || '' : '';
       const ref = firstImageRef(block);
-      const { url, failed } = useImageUrl(sessionId, ref);
+      const { url, failed, retry } = useImageUrl(sessionId, ref);
       const [loaded, setLoaded] = useState(false);
       const [palette, setPalette] = useState([]);
       const [natural, setNatural] = useState(null);
-      const [hoverEl, setHoverEl] = useState(null);
       useEffect(() => { setLoaded(false); setPalette([]); setNatural(null); }, [url]);
       const dimMatch = /(\d{2,5})\s*[×x]\s*(\d{2,5})/.exec(text);
       const w = (ref && ref.width) || (natural && natural.w) || (dimMatch ? Number(dimMatch[1]) : 0);
@@ -1821,20 +1886,19 @@ window.__ModuleLoader__.load({
         setPalette(samplePalette(img));
       };
       const total = palette.reduce((s, x) => s + x.p, 0) || 1;
+      const zoom = useHoverPreview(showImg && loaded);
       const spec = (label, value, sub) => h('div', { className: 'tlv-spec', title: sub || undefined },
         h('div', { className: 'tlv-spec-l' }, label),
         h('div', { className: 'tlv-spec-v' }, value || '—', sub ? h('span', { className: 'tlv-spec-s' }, sub) : null));
       return h('div', { className: 'tlv-stage tlv-panel tlv-image' },
-        h('div', {
-          className: cx('tlv-photo', (!settled || (showImg && !loaded)) && 'is-loading', showImg && loaded && 'has-img'),
-          onMouseEnter: (e) => { if (showImg && loaded) setHoverEl(e.currentTarget); },
-          onMouseLeave: () => setHoverEl(null),
-        },
-          showImg ? h('img', { className: 'tlv-photo-img', src: url, alt: basename(path), 'data-ready': loaded ? '' : undefined, onLoad, onError: () => setLoaded(true) }) : null,
+        h('div', Object.assign({
+          className: cx('tlv-photo', (!settled || (showImg && !loaded)) && 'is-loading', showImg && loaded && 'has-img', zoom.anchor && 'is-zoomed'),
+        }, zoom.bind),
+          showImg ? h('img', { className: 'tlv-photo-img', src: url, alt: basename(path), 'data-ready': loaded ? '' : undefined, onLoad, onError: retry }) : null,
           !showImg || !loaded ? h('div', { className: 'tlv-photo-art' }, h(Icon, { name: 'image', size: 38, stroke: 1.1 })) : null,
           isGif && showImg ? h('span', { className: 'tlv-photo-tag' }, 'GIF') : null,
           showImg && loaded ? h('span', { className: 'tlv-photo-hint' }, t('hoverZoom')) : null),
-        hoverEl ? h(HoverPreview, { url, anchor: hoverEl, w, hgt, alt: basename(path) }) : null,
+        zoom.anchor ? h(HoverPreview, { url, w, hgt, name: basename(path), meta: [w && hgt ? `${w} × ${hgt}` : '', fmt].filter(Boolean).join(' · ') }) : null,
         h('div', { className: 'tlv-image-meta' },
           h('div', { className: 'tlv-image-title' },
             h('span', { className: 'tlv-file-badge is-sm', style: { background: extColor(path || ('x.' + fmt.toLowerCase())) } }, (fmt || 'IMG').slice(0, 4)),
@@ -1897,7 +1961,10 @@ window.__ModuleLoader__.load({
           h('path', { d: 'M14 31l6 6-6 6', fill: 'none' })));
     }
     function ContextEntry({ e, t, compact }) {
-      const max = compact ? 3 : CTX_LINES;
+      const panelH = usePanelH();
+      // Rows that fit beside the header and padding; compact grid cards get fewer.
+      const fit = Math.max(3, Math.floor((panelH - 92) / 20));
+      const max = Math.min(CTX_KEEP, compact ? Math.max(3, Math.floor((panelH - 110) / 20)) : fit);
       let body = null;
       if (e.kind === 'instructions' && !e.textual) {
         body = e.lines.slice(0, max).map((l, i) => h('div', { key: i, className: 'tlv-ctx-row' },
@@ -2012,6 +2079,71 @@ window.__ModuleLoader__.load({
       return shown;
     }
 
+    // Panel height: dragged from the top edge (the dock sits above the
+    // composer, so dragging up grows it), persisted per browser, clamped to
+    // the viewport. Arrow keys resize too; double-click restores the default.
+    const PanelHeight = typeof React.createContext === 'function' ? React.createContext(196) : null;
+    const usePanelH = () => (PanelHeight && typeof React.useContext === 'function' ? React.useContext(PanelHeight) : 196);
+    const PANEL_DEFAULT_H = 196;
+    const PANEL_MIN_H = 120;
+    function panelMaxH() {
+      const vh = typeof window !== 'undefined' && window.innerHeight ? window.innerHeight : 900;
+      return Math.max(PANEL_MIN_H, Math.min(760, Math.round(vh * 0.68)));
+    }
+    function clampH(v, max) {
+      const n = Number(v);
+      if (!isFinite(n)) return PANEL_DEFAULT_H;
+      return Math.round(Math.min(max, Math.max(PANEL_MIN_H, n)));
+    }
+    function usePanelHeight() {
+      const [max, setMax] = useState(panelMaxH);
+      const [raw, setRaw] = useState(() => load('height', PANEL_DEFAULT_H));
+      const [active, setActive] = useState(false);
+      const drag = useRef(null);
+      useEffect(() => {
+        const onResize = () => setMax(panelMaxH());
+        window.addEventListener('resize', onResize);
+        return () => window.removeEventListener('resize', onResize);
+      }, []);
+      const height = clampH(raw, max);
+      const commit = (v) => { const c = clampH(v, panelMaxH()); setRaw(c); save('height', c); };
+      const onPointerDown = (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+        e.preventDefault();
+        const el = e.currentTarget;
+        try { el.setPointerCapture(e.pointerId); } catch { /* not capturable */ }
+        drag.current = { y: e.clientY, h: height, last: height, frame: 0 };
+        setActive(true);
+        const move = (ev) => {
+          const d = drag.current;
+          if (!d) return;
+          d.last = clampH(d.h + (d.y - ev.clientY), panelMaxH());
+          if (!d.frame) d.frame = requestAnimationFrame(() => { if (drag.current) { drag.current.frame = 0; setRaw(drag.current.last); } });
+        };
+        const end = () => {
+          const d = drag.current;
+          drag.current = null;
+          el.removeEventListener('pointermove', move);
+          el.removeEventListener('pointerup', end);
+          el.removeEventListener('pointercancel', end);
+          if (d) { if (d.frame) cancelAnimationFrame(d.frame); commit(d.last); }
+          setActive(false);
+        };
+        el.addEventListener('pointermove', move);
+        el.addEventListener('pointerup', end);
+        el.addEventListener('pointercancel', end);
+      };
+      const onKeyDown = (e) => {
+        const step = e.shiftKey ? 64 : 16;
+        if (e.key === 'ArrowUp') { e.preventDefault(); commit(height + step); }
+        else if (e.key === 'ArrowDown') { e.preventDefault(); commit(height - step); }
+        else if (e.key === 'Home') { e.preventDefault(); commit(PANEL_MIN_H); }
+        else if (e.key === 'End') { e.preventDefault(); commit(panelMaxH()); }
+      };
+      const reset = () => commit(PANEL_DEFAULT_H);
+      return [height, { active, max, onPointerDown, onKeyDown, reset }];
+    }
+
     function LiveDock(props) {
       const t = useT();
       const useConversation = props.useConversation;
@@ -2019,6 +2151,7 @@ window.__ModuleLoader__.load({
       const chat = typeof useConversation === 'function' ? useConversation(selectChat) : undefined;
       const running = typeof useSession === 'function' ? useSession(selectRunning) : true;
       const [collapsed, setCollapsed] = useState(() => load('collapsed', false) === true);
+      const [height, resize] = usePanelHeight();
       const [pin, setPin] = useState(null);
       const [mode, setModeState] = useState(() => (load('diffMode', 'unified') === 'split' ? 'split' : 'unified'));
       const setMode = (m) => { setModeState(m); save('diffMode', m); };
@@ -2047,7 +2180,15 @@ window.__ModuleLoader__.load({
       const d = describe(cur, t);
       const st = statusOf(cur);
       const b = cur.type === 'tool' ? cur.block : null;
-      return h('section', { className: 'tlv-root', 'data-collapsed': collapsed ? '' : undefined, 'aria-label': t('panel') },
+      const stage = h(Guard, { resetKey: cur.id }, h('div', { key: cur.id, className: 'tlv-swap' }, h(Stage, { item: cur, t, mode, setMode, sessionId: props.sessionId })));
+      return h('section', { className: 'tlv-root', 'data-collapsed': collapsed ? '' : undefined, 'data-resizing': resize.active ? '' : undefined,
+        'aria-label': t('panel'), style: { '--tlv-h': height + 'px' } },
+        collapsed ? null : h('div', {
+          className: 'tlv-grip', role: 'separator', 'aria-orientation': 'horizontal', tabIndex: 0,
+          'aria-label': t('resize'), title: t('resizeHint'),
+          'aria-valuemin': PANEL_MIN_H, 'aria-valuemax': resize.max, 'aria-valuenow': height,
+          onPointerDown: resize.onPointerDown, onKeyDown: resize.onKeyDown, onDoubleClick: resize.reset,
+        }, h('i')),
         h('div', { className: 'tlv-head', 'data-acc': d.acc },
           h('span', { className: 'tlv-tile-ico', 'data-s': st, 'aria-hidden': true },
             h('span', { className: 'tlv-tile-ico-glyph' }, h(Icon, { name: d.icon, size: 13 })),
@@ -2070,7 +2211,7 @@ window.__ModuleLoader__.load({
           h('button', { type: 'button', className: 'tlv-icon-btn', onClick: toggle, 'aria-label': collapsed ? t('expand') : t('collapse'), title: collapsed ? t('expand') : t('collapse'), 'aria-expanded': !collapsed },
             h(Icon, { name: collapsed ? 'chevronUp' : 'chevronDown', size: 14 }))),
         collapsed ? null : h('div', { className: 'tlv-body' },
-          h(Guard, { resetKey: cur.id }, h('div', { key: cur.id, className: 'tlv-swap' }, h(Stage, { item: cur, t, mode, setMode, sessionId: props.sessionId })))));
+          PanelHeight ? h(PanelHeight.Provider, { value: height }, stage) : stage));
     }
 
     // ==================================================================
@@ -2087,6 +2228,15 @@ window.__ModuleLoader__.load({
   backdrop-filter:var(--dsw-menu-backdrop-filter);box-shadow:var(--dsw-elevation-panel,0 0 0 .5px var(--dsw-alias-border-l1));
   color:var(--dsw-alias-label-primary);font-size:13px;animation:tlv-rise .28s cubic-bezier(.2,.8,.2,1);
   --dsh-scrollbar-thumb:var(--dsw-alias-scrollbar-bg-l2);--dsh-scrollbar-thumb-hover:var(--dsw-alias-scrollbar-hover-l2)}
+.tlv-root{position:relative}
+/* Resize grip: the top edge drags the panel taller or shorter. */
+.tlv-grip{position:absolute;z-index:3;left:0;right:0;top:0;height:9px;cursor:ns-resize;touch-action:none;display:grid;place-items:center;outline:none}
+.tlv-grip i{display:block;width:36px;height:4px;border-radius:2px;margin-top:-1px;background:color-mix(in srgb,var(--dsw-alias-label-tertiary) 45%,transparent);
+  opacity:0;transition:opacity .15s ease,width .15s ease,background-color .15s ease}
+.tlv-root:hover .tlv-grip i{opacity:.7}
+.tlv-grip:hover i,.tlv-grip:focus-visible i,.tlv-root[data-resizing] .tlv-grip i{opacity:1;width:56px;background:var(--tlv-live)}
+.tlv-root[data-resizing]{user-select:none;-webkit-user-select:none;cursor:ns-resize}
+.tlv-root[data-resizing] .tlv-swap{animation:none}
 .tlv-root *{box-sizing:border-box}
 .tlv-ico{display:block;flex:none}
 body[data-ds-dark-theme] .tlv-root{--tlv-live:#7d95ff}
@@ -2110,12 +2260,10 @@ body[data-ds-dark-theme] .tlv-root{--tlv-live:#7d95ff}
 .tlv-tile-ico-glyph .tlv-ico{stroke-width:1.6}
 .tlv-tile-ico-sweep{position:absolute;top:-60%;left:-70%;width:60%;height:220%;transform:rotate(18deg);pointer-events:none;
   background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:tlv-sweep 1.5s cubic-bezier(.4,0,.6,1) infinite}
-.tlv-tile-ico[data-s=ok]{box-shadow:0 0 0 .5px color-mix(in srgb,var(--tlv-add) 60%,transparent),inset 0 .5px 0 rgba(255,255,255,.35),0 1px 2px rgba(0,0,0,.12)}
 .tlv-tile-ico[data-s=error]{background:linear-gradient(150deg,color-mix(in srgb,var(--tlv-del) 40%,transparent),var(--tlv-del));
   box-shadow:0 0 0 .5px color-mix(in srgb,var(--tlv-del) 75%,transparent),inset 0 .5px 0 rgba(255,255,255,.35)}
-.tlv-tile-ico[data-s=ok]::before,.tlv-tile-ico[data-s=error]::before{content:"";position:absolute;right:1.5px;bottom:1.5px;width:6px;height:6px;border-radius:50%;
-  background:var(--tlv-add);box-shadow:0 0 0 1.5px var(--dsw-alias-bg-layer-1,#fff)}
-.tlv-tile-ico[data-s=error]::before{background:var(--tlv-del)}
+.tlv-tile-ico[data-s=error]::before{content:"";position:absolute;right:1.5px;bottom:1.5px;width:6px;height:6px;border-radius:50%;
+  background:var(--tlv-del);box-shadow:0 0 0 1.5px var(--dsw-alias-bg-layer-1,#fff)}
 .tlv-head-title{flex:none;font-weight:600;font-size:13px;letter-spacing:.01em;white-space:nowrap}
 .tlv-head-sum{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-secondary);font-size:12.5px}
 .tlv-head-sum.is-mono{font-family:var(--tlv-mono);font-size:12px}
@@ -2303,7 +2451,7 @@ body[data-ds-dark-theme] .tlv-ctx{--tlv-ctx:#3cc4d2}
 .tlv-ctx-desc{min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--dsw-alias-label-tertiary)}
 .tlv-ctx-tool{font-family:var(--tlv-mono);font-size:11.5px}
 .tlv-ctx-tool[data-sign=add]{color:var(--tlv-add)}.tlv-ctx-tool[data-sign=del]{color:var(--tlv-del)}
-.tlv-ctx-text{white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:18px;max-height:calc(18px * 8);overflow:hidden}
+.tlv-ctx-text{white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:18px;max-height:max(calc(18px * 8),calc(var(--tlv-h) - 72px));overflow:hidden}
 .tlv-ctx-entry:not(:only-child) .tlv-ctx-text{max-height:calc(18px * 3)}
 .tlv-ctx-more{font-size:11px;color:var(--dsw-alias-label-tertiary)}
 
@@ -2410,7 +2558,7 @@ body[data-ds-dark-theme] .tlv-ctx{--tlv-ctx:#3cc4d2}
 .tlv-msg.is-out{box-shadow:0 0 0 .5px color-mix(in srgb,#7c5cd6 35%,transparent);background:color-mix(in srgb,#7c5cd6 6%,var(--dsw-alias-bg-layer-1,transparent))}
 .tlv-msg.is-in{box-shadow:0 0 0 .5px color-mix(in srgb,var(--tlv-add) 35%,transparent)}
 .tlv-msg.is-err{color:var(--tlv-del);box-shadow:0 0 0 .5px color-mix(in srgb,var(--tlv-del) 45%,transparent)}
-.tlv-msg-b{max-height:104px;overflow:hidden}
+.tlv-msg-b{max-height:max(104px,calc(var(--tlv-h) - 92px));overflow:hidden}
 .tlv-msg.is-cut .tlv-msg-b{-webkit-mask-image:linear-gradient(to bottom,#000 62%,transparent);mask-image:linear-gradient(to bottom,#000 62%,transparent)}
 .tlv-msg-more{position:absolute;right:6px;bottom:5px;padding:1px 7px;border-radius:9px;font-size:10.5px;line-height:15px;
   background:color-mix(in srgb,var(--dsw-alias-label-primary) 12%,var(--dsw-alias-bg-layer-1,#fff));color:var(--dsw-alias-label-secondary);
@@ -2470,10 +2618,21 @@ body[data-ds-dark-theme] .tlv-ctx{--tlv-ctx:#3cc4d2}
 .tlv-swatch{flex-basis:0;min-width:8px;border-radius:3px;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.18)}
 .tlv-swatches.is-empty .tlv-skel-bar{width:100%;height:14px;margin:0}
 .tlv-swatches.is-none{align-items:center;font-size:11px;color:var(--dsw-alias-label-tertiary)}
-.tlv-zoom{position:fixed;z-index:60;border-radius:12px;overflow:hidden;pointer-events:none;background:var(--dsw-alias-bg-layer-1,#fff);
-  box-shadow:0 0 0 .5px var(--dsw-alias-border-l2),0 18px 48px rgba(0,0,0,.32);animation:tlv-pop .18s cubic-bezier(.2,.8,.2,1)}
-.tlv-zoom img{display:block;width:100%;height:100%;object-fit:contain}
-@keyframes tlv-pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+/* Hover preview: a centred lightbox that never takes pointer events. */
+.tlv-zoom-layer{position:fixed;inset:0;z-index:2147483000;pointer-events:none;display:grid;place-items:center;
+  background:rgba(12,14,20,.42);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:tlv-fade .16s ease-out}
+.tlv-zoom{margin:0;display:flex;flex-direction:column;align-items:center;gap:10px;animation:tlv-pop .2s cubic-bezier(.2,.8,.2,1)}
+.tlv-zoom-frame{border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 24px 64px rgba(0,0,0,.45);
+  background:#fff;background-image:linear-gradient(45deg,#eceef2 25%,transparent 25%,transparent 75%,#eceef2 75%),linear-gradient(45deg,#eceef2 25%,transparent 25%,transparent 75%,#eceef2 75%);
+  background-size:16px 16px;background-position:0 0,8px 8px}
+.tlv-zoom-frame img{display:block;width:100%;height:100%;object-fit:contain}
+.tlv-zoom-cap{display:flex;align-items:center;gap:10px;padding:5px 12px;border-radius:999px;background:rgba(20,22,28,.72);color:#fff;font-size:12px}
+.tlv-zoom-cap b{font-weight:600}
+.tlv-zoom-cap span{opacity:.75;font-variant-numeric:tabular-nums}
+.tlv-photo.is-zoomed{box-shadow:0 0 0 2px var(--tlv-live)}
+@keyframes tlv-pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+@keyframes tlv-fade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.tlv-zoom-layer,.tlv-zoom{animation:none}}
 
 /* Inspector card */
 .tlv-card{padding:12px 14px 0}
@@ -2559,7 +2718,13 @@ body[data-ds-dark-theme] .tlv-ctx{--tlv-ctx:#3cc4d2}
       inject: ['slots', 'locale'],
       apply(ctx) {
         localeSvc = ctx.locale;
-        uiConversationSvc = ctx.get('uiConversation') || null;
+        // Resolved on use, not at apply time: with few bundles installed this
+        // plugin can apply before the conversation UI service is published.
+        uiConversationSvc = {
+          get svc() { try { return ctx.get('uiConversation') || null; } catch { return null; } },
+          peekImageUrl(sessionId, attachment) { const s = this.svc; return s ? s.peekImageUrl(sessionId, attachment) : undefined; },
+          imageUrl(sessionId, attachment) { const s = this.svc; return s ? s.imageUrl(sessionId, attachment) : Promise.reject(new Error('uiConversation unavailable')); },
+        };
         ctx.effect(() => {
           const off = ctx.locale.register(NS, { zh: ZH, en: EN });
           const el = document.createElement('style');

@@ -1,8 +1,10 @@
 # Media
 
-Everything here is rendered from the plugin's own React components (server-rendered from `client.js`) with sample data; nothing is mocked up by hand.
+Recorded in a real browser: DeepSeek Harness Web with dsh-toolcast installed, while an agent worked through a small task in a scratch project (tiered coupons, unit tests, a web search, an image and a subagent review). Nothing is mocked up.
 
-- `media/toolcast-demo-{zh,en}.mp4` — 33-second walkthrough, made with [HyperFrames](https://hyperframes.heygen.com).
-- `media/toolcast-{zh,en}.gif` — the README animation, cropped from the video.
-- `screenshots/{zh,en}-<panel>[-dark].png` — individual panels in light and dark themes at 2× density.
-- `icon-candidates/` — project icon proposals; `_candidates.png` previews them at several sizes.
+- `media/toolcast-demo.mp4` — the run, sped up about 5× (waits capped), with the image hover played at normal speed.
+- `media/toolcast.gif` — the README animation, made from the video.
+- `screenshots/<panel>.png` — individual panels cropped from the same run.
+- `icon-candidates/` — project icon proposals; `_chosen-b.png` previews the chosen icon.
+
+One cosmetic edit was made while recording: the recording machine's PowerShell profile prints `CreateFile() Error: 5` to stderr for every command, and those lines were hidden from the terminal panel in the recording browser only.

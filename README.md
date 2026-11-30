@@ -6,25 +6,25 @@
 
 **Watch your AI work, one tool call at a time.** dsh-toolcast is a DeepSeek Harness (DSH) plugin that places a live panel above the composer while the agent runs. The panel always follows the newest activity and draws each kind of tool call the way you would picture it.
 
-<p align="center"><img src="docs/media/toolcast-en.gif" alt="dsh-toolcast following an agent through thinking, read, edit, write, a test run, search, web search and a subagent" width="760"></p>
+<p align="center"><img src="docs/media/toolcast.gif" alt="dsh-toolcast following a real agent run: context injection, todos, search, read, edit, write, a test run, web search, an image and a subagent" width="760"></p>
 
-<p align="center"><a href="docs/media/toolcast-demo-en.mp4">▶ Watch the 33-second demo (MP4)</a></p>
+<p align="center"><a href="docs/media/toolcast-demo.mp4">▶ Watch the 100-second demo (MP4)</a></p>
 
 ## A panel for every tool
 
 | Terminal | Git diff (unified / split) |
 |---|---|
-| ![Terminal panel](docs/screenshots/en-terminal.png) | ![Diff panel](docs/screenshots/en-diff.png) |
+| ![Terminal panel](docs/screenshots/terminal.png) | ![Diff panel](docs/screenshots/diff.png) |
 | **Code editor** | **Thinking** |
-| ![Editor panel](docs/screenshots/en-editor.png) | ![Thinking panel](docs/screenshots/en-think.png) |
-| **Search** | **Web** |
-| ![Search panel](docs/screenshots/en-search.png) | ![Web panel](docs/screenshots/en-web.png) |
-| **Subagent** | **Dark theme** |
-| ![Subagent panel](docs/screenshots/en-agent.png) | ![Diff in dark theme](docs/screenshots/en-split-dark.png) |
-| **Context injection** | **Skill loaded into context** |
-| ![Context injection panel](docs/screenshots/en-context.png) | ![Skill context panel in dark theme](docs/screenshots/en-skillctx-dark.png) |
+| ![Editor panel](docs/screenshots/editor.png) | ![Thinking panel](docs/screenshots/think.png) |
+| **Search** | **Web search** |
+| ![Search panel](docs/screenshots/search.png) | ![Web search panel](docs/screenshots/web-search.png) |
+| **Image (hover to enlarge)** | **Subagent** |
+| ![Image panel with hover preview](docs/screenshots/image-hover.png) | ![Subagent panel](docs/screenshots/subagent.png) |
+| **Context injection** | **Todos** |
+| ![Context injection panel](docs/screenshots/context.png) | ![Todo panel](docs/screenshots/todo.png) |
 
-The panels and the demo are rendered from the plugin's own components with sample data.
+The GIF, video and screenshots were recorded in a real browser while an agent worked through a small task in a scratch project; the UI language there is Chinese. The window shows the panel at a dragged-up height.
 
 ## Tool calls covered
 
@@ -52,6 +52,8 @@ Questions to the user (`ask_user_question`, `a2ui_ask`) keep DSH's own panel; To
 
 - **Follows the newest activity.** Bursts of short calls are debounced so only the call that stays newest is drawn; parallel calls show their newest member instead of flipping between siblings. A context injection holds the stage for a moment before the thinking it feeds, and a tool call takes over at once.
 - **Timeline.** The header lists this turn's calls and stays scrolled to the newest. Click a tick to revisit a call, **Follow latest** to resume.
+- **Resizable.** Drag the panel's top edge to make it taller or shorter; the panes show more lines as it grows. Double-click the edge to restore the default, or focus it and use the arrow keys. The height is remembered.
+- **Image preview.** Hover an image thumbnail to see it enlarged in the middle of the window; it closes as soon as the pointer leaves.
 - **Stays out of the way.** The panel is collapsible, hides when the reply finishes, and never makes the transcript stop following its newest message when you scroll inside a panel.
 - **Bounded.** Large files, logs and replies render a fixed slice (about 60 lines / 4000 characters) with a note of what is hidden, so a huge result never becomes thousands of DOM rows.
 - **Native look.** Styles use the host theme tokens, follow light and dark themes, and respect `prefers-reduced-motion` and forced colors. UI text is localized (Chinese and English).
@@ -61,13 +63,13 @@ Questions to the user (`ask_user_question`, `a2ui_ask`) keep DSH's own panel; To
 From GitHub (pinned to the release tag):
 
 ```sh
-dsh plugin --profile web add github:xiaonerner0821/dsh-toolcast#v1.1.0
+dsh plugin --profile web add github:xiaonerner0821/dsh-toolcast#v1.2.0
 ```
 
-Or download `dsh-toolcast-1.1.0.tgz` from the [latest release](https://github.com/xiaonerner0821/dsh-toolcast/releases/latest) and install the file:
+Or download `dsh-toolcast-1.2.0.tgz` from the [latest release](https://github.com/xiaonerner0821/dsh-toolcast/releases/latest) and install the file:
 
 ```sh
-dsh plugin --profile web add https://github.com/xiaonerner0821/dsh-toolcast/releases/download/v1.1.0/dsh-toolcast-1.1.0.tgz
+dsh plugin --profile web add https://github.com/xiaonerner0821/dsh-toolcast/releases/download/v1.2.0/dsh-toolcast-1.2.0.tgz
 ```
 
 Replace `web` with your profile name. In the Web UI you can also open **Plugins → Add plugin** and enter either spec, or a local checkout directory. The package has no dependencies and no install scripts. An npm release is planned.
@@ -83,7 +85,7 @@ Requires DSH `0.2.2-rc.5` or newer.
 
 ## How it works
 
-Toolcast is a client-only DSH bundle. The Host half is empty; the browser half registers one entry in the `conversation.input.dock` slot and derives everything from the Conversation's Chat snapshot that DSH already maintains incrementally. It does not subscribe to raw session events, write DOM outside its component, or load other plugins' code. Collapse state and diff layout are kept in `localStorage`.
+Toolcast is a client-only DSH bundle. The Host half is empty; the browser half registers one entry in the `conversation.input.dock` slot and derives everything from the Conversation's Chat snapshot that DSH already maintains incrementally. It does not subscribe to raw session events, write DOM outside its component, or load other plugins' code. Collapse state, panel height and diff layout are kept in `localStorage`.
 
 ## Development
 

@@ -142,7 +142,7 @@ eq([m.live.entries[0].kind, m.live.entries[0].title, m.live.entries[0].lines, m.
 eq(m.history.filter((x) => x.type === 'context').length, 1, 'injections after a tool call form a new group');
 const huge = ctx(14, 40000, { kind: 'mystery' }, [{ type: 'text', text: Array.from({ length: 5000 }, (_, i) => 'x'.repeat(500) + i).join('\n') }]);
 m = api.buildModel(chatOf([huge]), 40001);
-eq([m.live.entries[0].lines.length <= 8, m.live.entries[0].lines.every((l) => l.length <= 201)], [true, true], 'unknown context stays bounded');
+eq([m.live.entries[0].lines.length <= 32, m.live.entries[0].lines.every((l) => l.length <= 201)], [true, true], 'unknown context stays bounded');
 const d = api.describe(m.live, api.makeT('zh#1'));
 eq([d.title, d.icon], ['上下文注入', 'inject'], 'context header');
 console.log(fail ? `${fail} FAILED` : 'ALL PASSED');

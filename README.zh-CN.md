@@ -6,25 +6,25 @@
 
 **看着 AI 干活，一次一个工具调用。** dsh-toolcast 是一个 DeepSeek Harness（DSH）插件：AI 工作期间，在对话输入框上方放一块实况面板，始终跟随最新的活动，并把每类工具调用画成你脑海里的样子。
 
-<p align="center"><img src="docs/media/toolcast-zh.gif" alt="dsh-toolcast 依次呈现思考、读取、编辑、写入、运行测试、搜索、网络搜索和子代理" width="760"></p>
+<p align="center"><img src="docs/media/toolcast.gif" alt="dsh-toolcast 跟随一次真实的 AI 任务：上下文注入、待办、搜索、读取、编辑、写入、运行测试、网页搜索、查看图片和子代理" width="760"></p>
 
-<p align="center"><a href="docs/media/toolcast-demo-zh.mp4">▶ 观看 33 秒演示视频（MP4）</a></p>
+<p align="center"><a href="docs/media/toolcast-demo.mp4">▶ 观看 100 秒演示视频（MP4）</a></p>
 
 ## 每类工具都有自己的面板
 
 | 终端 | Git Diff（统一 / 并排） |
 |---|---|
-| ![终端面板](docs/screenshots/zh-terminal.png) | ![Diff 面板](docs/screenshots/zh-diff.png) |
+| ![终端面板](docs/screenshots/terminal.png) | ![Diff 面板](docs/screenshots/diff.png) |
 | **代码编辑器** | **思考** |
-| ![编辑器面板](docs/screenshots/zh-editor.png) | ![思考面板](docs/screenshots/zh-think.png) |
-| **搜索** | **网页** |
-| ![搜索面板](docs/screenshots/zh-search.png) | ![网页面板](docs/screenshots/zh-web.png) |
-| **子代理** | **暗色主题** |
-| ![子代理面板](docs/screenshots/zh-agent.png) | ![暗色主题下的并排 Diff](docs/screenshots/zh-split-dark.png) |
-| **上下文注入** | **技能载入上下文** |
-| ![上下文注入面板](docs/screenshots/zh-context.png) | ![暗色主题下的技能注入面板](docs/screenshots/zh-skillctx-dark.png) |
+| ![编辑器面板](docs/screenshots/editor.png) | ![思考面板](docs/screenshots/think.png) |
+| **搜索** | **网页搜索** |
+| ![搜索面板](docs/screenshots/search.png) | ![网页搜索面板](docs/screenshots/web-search.png) |
+| **查看图片（悬停放大）** | **子代理** |
+| ![图片面板与悬停大图](docs/screenshots/image-hover.png) | ![子代理面板](docs/screenshots/subagent.png) |
+| **上下文注入** | **待办** |
+| ![上下文注入面板](docs/screenshots/context.png) | ![待办面板](docs/screenshots/todo.png) |
 
-以上面板和演示视频均由插件自身组件配合示例数据渲染。
+以上动图、视频和截图均在真实浏览器中录制：AI 在一个示例项目里完成一项小任务，面板高度为拖高后的效果。
 
 ## 覆盖的工具调用
 
@@ -52,6 +52,8 @@
 
 - **跟随最新**：短时间内连续的调用做去抖动，只画稳定下来的那个；并行调用只显示最新发出的一个，不在兄弟之间来回切换。上下文注入会停留片刻再让位给随后的思考，有新工具调用则立即切换。
 - **时间轴**：头部列出本轮调用并始终停在最新一格，点击可回看，「回到最新」恢复跟随。
+- **高度可拖动**：拖动面板上边缘即可调高或调低，面板越高显示的行数越多；双击上边缘恢复默认，聚焦后也可用上下方向键调整，高度会被记住。
+- **图片预览**：鼠标停在图片缩略图上，窗口正中显示放大的图片，鼠标移开立即消失。
 - **不打扰**：可折叠，AI 回复结束后自动隐藏；在面板内滚动不会让对话流停止自动滚到底部。
 - **有上限**：大文件、长日志、长回复只渲染固定片段（约 60 行 / 4000 字）并提示省略量，绝不整段生成成千上万个节点。
 - **原生观感**：样式使用宿主主题变量，适配明暗主题，遵循 `prefers-reduced-motion` 与强制颜色模式；界面文案支持中英文。
@@ -61,13 +63,13 @@
 从 GitHub 安装（固定到发布标签）：
 
 ```sh
-dsh plugin --profile web add github:xiaonerner0821/dsh-toolcast#v1.1.0
+dsh plugin --profile web add github:xiaonerner0821/dsh-toolcast#v1.2.0
 ```
 
 或者直接安装 [最新 Release](https://github.com/xiaonerner0821/dsh-toolcast/releases/latest) 附带的打包文件：
 
 ```sh
-dsh plugin --profile web add https://github.com/xiaonerner0821/dsh-toolcast/releases/download/v1.1.0/dsh-toolcast-1.1.0.tgz
+dsh plugin --profile web add https://github.com/xiaonerner0821/dsh-toolcast/releases/download/v1.2.0/dsh-toolcast-1.2.0.tgz
 ```
 
 `web` 换成你的配置名。也可以在 Web 界面打开 **插件 → 添加插件**，填入上面任一安装源，或选择本地目录。本插件没有依赖，也没有安装脚本。npm 版本稍后发布。
@@ -83,7 +85,7 @@ dsh plugin --profile web add https://github.com/xiaonerner0821/dsh-toolcast/rele
 
 ## 实现方式
 
-Toolcast 是纯客户端的 DSH 插件包：Host 半为空，浏览器半只在 `conversation.input.dock` 槽位注册一个条目，所有数据都来自 DSH 已增量维护的对话 Chat 快照；不订阅原始会话事件、不在自身组件外写 DOM、不加载其他插件的代码。折叠状态与 Diff 布局存于 `localStorage`。
+Toolcast 是纯客户端的 DSH 插件包：Host 半为空，浏览器半只在 `conversation.input.dock` 槽位注册一个条目，所有数据都来自 DSH 已增量维护的对话 Chat 快照；不订阅原始会话事件、不在自身组件外写 DOM、不加载其他插件的代码。折叠状态、面板高度与 Diff 布局存于 `localStorage`。
 
 ## 开发
 

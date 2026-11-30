@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0 — 2026-11-30
+
+- The panel height can be dragged from its top edge; panes show more lines as it grows. Double-click the edge to reset, or use the arrow keys when it has focus. The height is remembered per browser and clamped to the window.
+- Hovering an image thumbnail shows a large, centered preview with the file name and size. It closes when the pointer leaves the thumbnail, the page scrolls, the window loses focus or Escape is pressed.
+- Image thumbnails load reliably: the conversation service is resolved when needed instead of when the plugin starts, and a failed load is retried.
+- The status icon no longer shows a green dot when a call completes; failures keep their red dot.
+- Web fetch URLs with non-ASCII paths or queries are shown decoded, including while the URL is still streaming in.
+- README media are now recorded in a real browser during a real agent run.
+
 ## 1.1.0 — 2026-11-28
 
 - Context injection panel. Non-user context the model receives this turn — instruction files, the skill catalog, a loaded skill, recalled sessions, runtime snapshots, notices, relayed messages and tool changes — is shown as one card per item with its kind, source and a bounded preview. Items written together, such as a turn's opening batch, form one panel and one timeline tick.
