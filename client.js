@@ -173,10 +173,11 @@ window.__ModuleLoader__.load({
     function fmtDur(ms) {
       if (ms == null || !isFinite(ms) || ms < 0) return '';
       const s = ms / 1000;
-      if (s < 10) return s.toFixed(1) + 's';
-      if (s < 60) return Math.round(s) + 's';
-      const m = Math.floor(s / 60);
-      return m + 'm' + String(Math.round(s % 60)).padStart(2, '0') + 's';
+      if (s < 9.95) return s.toFixed(1) + 's';
+      // Round once, then split, so 359.6s reads 6m00s rather than 5m60s.
+      const t = Math.round(s);
+      if (t < 60) return t + 's';
+      return Math.floor(t / 60) + 'm' + String(t % 60).padStart(2, '0') + 's';
     }
     function fmtNum(n) { return Number(n || 0).toLocaleString(); }
     // Display budget: panels show a bounded slice of any large text so a whole
@@ -2218,7 +2219,7 @@ window.__ModuleLoader__.load({
     // Styles
     // ==================================================================
     const CSS = `
-.tlv-root{--tlv-mono:"JetBrains Mono","Cascadia Code","SF Mono",ui-monospace,Menlo,Consolas,monospace;--tlv-h:196px;
+.tlv-root{--tlv-mono:var(--ds-font-family-code,"JetBrains Mono","Cascadia Code","SF Mono",Consolas),"Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Noto Sans SC",monospace;--tlv-h:196px;
   --tlv-add:var(--dsw-alias-state-success-primary,#2da44e);--tlv-del:var(--dsw-alias-state-error-primary,#cf222e);--tlv-live:#4d6bfe;
   --tlv-code-bg:var(--dsw-alias-markdown-code-block,var(--dsw-alias-bg-layer-2));
   box-sizing:border-box;flex:none;margin:0 auto;overflow:hidden;
@@ -2711,7 +2712,7 @@ body[data-ds-dark-theme] .tlv-ctx{--tlv-ctx:#3cc4d2}
     }
 
     if (typeof window !== 'undefined' && window.__TLV_TEST__) {
-      window.__TLV_TEST__.api = { buildModel, diffLines, hunkify, markPairs, splitRows, parsePatch, familyOf, describe, parseLinks, makeT, statusOf, shellExit, langOf, headLines, tailLines, clipText, parseReadResult, ICONS, LiveDock, CSS };
+      window.__TLV_TEST__.api = { buildModel, diffLines, hunkify, markPairs, splitRows, parsePatch, familyOf, describe, parseLinks, makeT, statusOf, shellExit, langOf, headLines, tailLines, clipText, parseReadResult, fmtDur, ICONS, LiveDock, CSS };
     }
 
     return {

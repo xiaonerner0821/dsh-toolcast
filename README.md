@@ -63,13 +63,13 @@ Questions to the user (`ask_user_question`, `a2ui_ask`) keep DSH's own panel; To
 From GitHub (pinned to the release tag):
 
 ```sh
-dsh plugin --profile web add github:xiaonerner0821/dsh-toolcast#v1.2.0
+dsh plugin --profile web add github:xiaonerner0821/dsh-toolcast#v1.2.1
 ```
 
-Or download `dsh-toolcast-1.2.0.tgz` from the [latest release](https://github.com/xiaonerner0821/dsh-toolcast/releases/latest) and install the file:
+Or download `dsh-toolcast-1.2.1.tgz` from the [latest release](https://github.com/xiaonerner0821/dsh-toolcast/releases/latest) and install the file:
 
 ```sh
-dsh plugin --profile web add https://github.com/xiaonerner0821/dsh-toolcast/releases/download/v1.2.0/dsh-toolcast-1.2.0.tgz
+dsh plugin --profile web add https://github.com/xiaonerner0821/dsh-toolcast/releases/download/v1.2.1/dsh-toolcast-1.2.1.tgz
 ```
 
 Replace `web` with your profile name. In the Web UI you can also open **Plugins → Add plugin** and enter either spec, or a local checkout directory. The package has no dependencies and no install scripts. An npm release is planned.

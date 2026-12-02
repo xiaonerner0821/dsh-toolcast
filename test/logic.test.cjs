@@ -92,6 +92,10 @@ const readText = '<path>x</path>\n' + Array.from({ length: 2000 }, (_, i) => `${
 const pr = api.parseReadResult(readText);
 eq([pr.rows.length, pr.total, pr.lastShown], [60, 9000, 2000], 'parseReadResult bounded');
 eq(api.clipText(big).length < 4100, true, 'clipText bounded');
+// Durations never read as 5m60s or 59.6s at the boundary.
+eq([api.fmtDur(400), api.fmtDur(9990), api.fmtDur(58900), api.fmtDur(359499)], ['0.4s', '10s', '59s', '5m59s'], 'fmtDur seconds');
+eq([api.fmtDur(359600), api.fmtDur(360000), api.fmtDur(60000), api.fmtDur(64200)], ['6m00s', '6m00s', '1m00s', '1m04s'], 'fmtDur carries into the minute');
+eq([api.fmtDur(9 * 60000 + 59900), api.fmtDur(-1), api.fmtDur(null)], ['10m00s', '', ''], 'fmtDur edges');
 // 8. background subagent: launch receipt hides, completion notice shows then expires
 const launch = result('sa', 'subagent', { description: 'count', prompt: 'p' }, 50, 51, 'started subagent agent-1', { meta: { kind: 'activation', name: 'agent-1' } });
 m = api.buildModel(chatOf([toolNode(launch, 3)]), 60);

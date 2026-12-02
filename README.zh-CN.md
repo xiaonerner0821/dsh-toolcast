@@ -63,13 +63,13 @@
 从 GitHub 安装（固定到发布标签）：
 
 ```sh
-dsh plugin --profile web add github:xiaonerner0821/dsh-toolcast#v1.2.0
+dsh plugin --profile web add github:xiaonerner0821/dsh-toolcast#v1.2.1
 ```
 
 或者直接安装 [最新 Release](https://github.com/xiaonerner0821/dsh-toolcast/releases/latest) 附带的打包文件：
 
 ```sh
-dsh plugin --profile web add https://github.com/xiaonerner0821/dsh-toolcast/releases/download/v1.2.0/dsh-toolcast-1.2.0.tgz
+dsh plugin --profile web add https://github.com/xiaonerner0821/dsh-toolcast/releases/download/v1.2.1/dsh-toolcast-1.2.1.tgz
 ```
 
 `web` 换成你的配置名。也可以在 Web 界面打开 **插件 → 添加插件**，填入上面任一安装源，或选择本地目录。本插件没有依赖，也没有安装脚本。npm 版本稍后发布。

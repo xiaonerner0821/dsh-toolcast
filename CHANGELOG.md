@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1 — 2026-12-02
+
+- Monospace panes (terminal, editor, diff, search) follow DSH's code font setting and fall back to a proper Chinese UI font. Chinese text no longer falls through to the thin system SimSun on Windows.
+- Durations round once before splitting into minutes and seconds, so a running timer goes from 5m59s straight to 6m00s instead of showing 5m60s first.
+
 ## 1.2.0 — 2026-11-30
 
 - The panel height can be dragged from its top edge; panes show more lines as it grows. Double-click the edge to reset, or use the arrow keys when it has focus. The height is remembered per browser and clamped to the window.
