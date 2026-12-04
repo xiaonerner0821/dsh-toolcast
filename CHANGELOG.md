@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.2
+
+Documentation only: the install section now leads with `dsh plugin --profile web add dsh-toolcast` from npm; the GitHub and tarball options remain as alternatives.
+
 ## 1.2.1 — 2026-12-02
 
 - Monospace panes (terminal, editor, diff, search) follow DSH's code font setting and fall back to a proper Chinese UI font. Chinese text no longer falls through to the thin system SimSun on Windows.

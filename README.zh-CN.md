@@ -38,8 +38,8 @@
 | 读取（`read`）/ 查看图片（`read_image`） | 只读编辑器 / 图片相框（真实缩略图、悬停放大、尺寸与主色） |
 | 搜索（`grep`、`glob`、`lsp`、`session_search`） | 搜索框与结果列表，命中高亮 |
 | 网页（`web_search`、`web_fetch`、MCP 搜索工具） | 浏览器：地址栏与结果卡片或正文 |
-| 子代理（`subagent`、`subagent_fork`、`send_message`、`spawn_teammate`） | 动画代理图标，任务指令与回复以线程呈现 |
-| 后台子代理完成 | 「子代理已完成」卡片 |
+| 代理通信（`subagent`、`subagent_fork`、`send_message`、`wait_agent`） | 左侧为代理状态，右侧显示任务、发出的消息或本轮最近来信。投递回执与回复分开；每条收到的代理消息可以在本轮时间轴回看。 |
+| 后台子代理完成 | 显示 DSH 的完成通知及其随附的最终答复（如有），不读取子代理自己的思考或完整会话。 |
 | 上下文注入（指令文件、技能目录、载入的技能、引用的会话、运行环境快照、通知、工具变更） | 注入面板：每条注入一张卡片，标明类型、来源和有上限的预览；一轮开始时的一批注入合成一个面板 |
 | 待办（`todo_write`） | 进度环与清单 |
 | 界面与脚本（`a2ui_render`、`render_ui`、`workflow`、`cordis_run`） | 编辑器流式显示正在生成的程序 |
@@ -53,6 +53,8 @@
 - **跟随最新**：短时间内连续的调用做去抖动，只画稳定下来的那个；并行调用只显示最新发出的一个，不在兄弟之间来回切换。上下文注入会停留片刻再让位给随后的思考，有新工具调用则立即切换。
 - **时间轴**：头部列出本轮调用并始终停在最新一格，点击可回看，「回到最新」恢复跟随。
 - **高度可拖动**：拖动面板上边缘即可调高或调低，面板越高显示的行数越多；双击上边缘恢复默认，聚焦后也可用上下方向键调整，高度会被记住。
+- **分栏可拖动**：桌面宽度下，拖动左右栏之间的竖向分隔条可调整图标栏与正文栏的比例，双击或按 Home 恢复默认；面板容器变窄时自动隐藏左栏，正文保持可用。
+- **终端配色**：点击运行命令右上角的月亮或太阳，即可在深色和浅色之间切换。未手动选择时沿用 DSH 当前外观；手动选择只影响终端，并在此浏览器中记住。
 - **图片预览**：鼠标停在图片缩略图上，窗口正中显示放大的图片，鼠标移开立即消失。
 - **不打扰**：可折叠，AI 回复结束后自动隐藏；在面板内滚动不会让对话流停止自动滚到底部。
 - **有上限**：大文件、长日志、长回复只渲染固定片段（约 60 行 / 4000 字）并提示省略量，绝不整段生成成千上万个节点。
@@ -60,19 +62,27 @@
 
 ## 安装
 
-从 GitHub 安装（固定到发布标签）：
+从 npm 安装（推荐）：
 
 ```sh
-dsh plugin --profile web add github:xiaonerner0821/dsh-toolcast#v1.2.1
+dsh plugin --profile web add dsh-toolcast
 ```
 
-或者直接安装 [最新 Release](https://github.com/xiaonerner0821/dsh-toolcast/releases/latest) 附带的打包文件：
+要固定版本就用 `dsh plugin --profile web add dsh-toolcast@1.2.2`。
+
+或者从 GitHub 安装（固定到发布标签）：
 
 ```sh
-dsh plugin --profile web add https://github.com/xiaonerner0821/dsh-toolcast/releases/download/v1.2.1/dsh-toolcast-1.2.1.tgz
+dsh plugin --profile web add github:xiaonerner0821/dsh-toolcast#v1.2.2
 ```
 
-`web` 换成你的配置名。也可以在 Web 界面打开 **插件 → 添加插件**，填入上面任一安装源，或选择本地目录。本插件没有依赖，也没有安装脚本。npm 版本稍后发布。
+也可以直接安装 [最新 Release](https://github.com/xiaonerner0821/dsh-toolcast/releases/latest) 附带的打包文件：
+
+```sh
+dsh plugin --profile web add https://github.com/xiaonerner0821/dsh-toolcast/releases/download/v1.2.2/dsh-toolcast-1.2.2.tgz
+```
+
+`web` 换成你的配置名。也可以在 Web 界面打开 **插件 → 添加插件**，填包名 `dsh-toolcast`、上面任一安装源，或选择本地目录。本插件没有依赖，也没有安装脚本。
 
 需要 DSH `0.2.2-rc.5` 或更高版本。
 
