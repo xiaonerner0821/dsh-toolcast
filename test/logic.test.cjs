@@ -187,6 +187,11 @@ m = api.buildModel(chatOf([toolNode(prev, 3), ctx(30, 9600, { kind: 'skill-catal
 eq([m.live.type, m.live.entries && m.live.entries[0].kind, m.history.length], ['context', 'catalog', 1], 'nodes of an unlisted turn become the current turn');
 m = api.buildModel(chatOf([toolNode(prev, 3), userNode(31, 4)], undefined, [3]), 9700);
 eq([m.live.type, m.history.length], ['waiting', 0], 'a message that already names the new turn also waits');
+// A waiting item must snap the dock away from a prior call id instead of
+// letting useDebounced keep the old panel for 260ms.
+eq(api.shouldSnapLive({ type: 'waiting', id: 'waiting' }), true, 'waiting state snaps immediately');
+eq(api.shouldSnapLive({ type: 'tool', id: 'call:new' }), false, 'real tool calls remain debounced');
+eq(api.shouldSnapLive(null), true, 'empty live state snaps away');
 // 12. Messages are durable input, not the wait tool's result or a child transcript.
 const letter = (seq, peer, body, turn = 3) => ctx(seq, 1000 + seq, { kind: 'agent-message', form: 'relay', senderSessionId: 'session-' + seq },
   [{ type: 'text', text: `Agent ${peer} sent a message: ` }, { type: 'text', text: body }], turn);

@@ -2227,9 +2227,11 @@ window.__ModuleLoader__.load({
     // DSH hides the composer stack (and this dock with it) while a business
     // takeover such as the question card owns the composer seat. The dock stays
     // mounted, so it detects that state and steps aside.
-    // `snap` applies the new value at once instead of after the debounce: used
-    // when there is nothing live, so a hidden dock forgets the call it showed
-    // and the next turn opens on its own first panel rather than the last one.
+    function shouldSnapLive(item) { return !item || item.type === 'waiting'; }
+
+    // Panel switches are debounced for bursts, but a waiting state is a turn
+    // boundary rather than a burst: it must replace the previous turn's panel
+    // immediately after the user sends a follow-up.
     function useDebounced(value, delay, snap) {
       const [shown, setShown] = useState(value);
       useEffect(() => {
@@ -2397,7 +2399,7 @@ window.__ModuleLoader__.load({
       // A burst of short calls would otherwise flip the stage several times a
       // second; only the call that stays newest for a beat gets shown.
       const liveId = model.live ? model.live.id : null;
-      const shownId = useDebounced(liveId, SWITCH_DEBOUNCE_MS, liveId === null);
+      const shownId = useDebounced(liveId, SWITCH_DEBOUNCE_MS, shouldSnapLive(model.live));
       const trackRef = useRef(null);
       // The track is a timeline: it keeps its right (newest) end in view.
       useEffect(() => {
@@ -3043,7 +3045,7 @@ body[data-ds-dark-theme] .tlv-card-side[data-rail]{--rail-ink:color-mix(in srgb,
     }
 
     if (typeof window !== 'undefined' && window.__TLV_TEST__) {
-      window.__TLV_TEST__.api = { buildModel, diffLines, hunkify, markPairs, splitRows, parsePatch, familyOf, describe, parseLinks, makeT, statusOf, shellExit, langOf, headLines, tailLines, clipText, parseReadResult, fmtDur, ICONS, normalizeTermTheme, LiveDock, Stage, CSS };
+      window.__TLV_TEST__.api = { buildModel, diffLines, hunkify, markPairs, splitRows, parsePatch, familyOf, describe, parseLinks, makeT, statusOf, shellExit, langOf, headLines, tailLines, clipText, parseReadResult, fmtDur, ICONS, normalizeTermTheme, shouldSnapLive, LiveDock, Stage, CSS };
     }
 
     return {

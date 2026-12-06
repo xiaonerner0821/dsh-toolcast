@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.4 — 2026-12-07
+
+- A follow-up turn's waiting panel now snaps in immediately instead of passing through the previous turn's last tool panel. Real tool changes keep the existing burst debounce.
+
 ## 1.2.3 — 2026-12-06
 
 - Shared, persistent left/right split across every live panel, with a draggable divider, keyboard adjustment, reset gesture and a narrow-container single-column fallback. The divider stays available when the active tool changes.
