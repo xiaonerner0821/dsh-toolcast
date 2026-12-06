@@ -29,13 +29,15 @@ window.__ModuleLoader__.load({
       'chars': '%n% 字', 'lines': '%n% 行', 'charsLong': '%n% 字符',
       'parallel': '+%n% 并行', 'follow': '回到最新', 'collapse': '折叠实况面板', 'expand': '展开实况面板',
       'resize': '调整面板高度', 'resizeHint': '拖动调整高度，双击恢复默认；也可用上下方向键',
+      'railWidth': '调整左栏宽度', 'railWidthHint': '拖动调整左右分栏，双击复位；也可用左右方向键',
+      'termTheme': '终端配色', 'termTheme.light': '浅色', 'termTheme.dark': '深色',
       'history': '本轮工具调用', 'diffMode': 'Diff 显示模式',
       'running': '运行中', 'preparing': '生成参数', 'waitingOutput': '命令执行中，输出将在结束后显示',
       'background': '已在后台启动', 'exit': '退出码 %n%', 'signal': '信号 %n%',
       'failed': '失败', 'done': '完成', 'streaming': '编写中',
       'writing': '写入中', 'written': '已写入', 'editing': '编辑中', 'edited': '已编辑',
       'unified': '统一', 'split': '并排', 'replaceAll': '全部替换', 'unchanged': '%n% 行未改动',
-      'locating': '已读取原文，等待替换内容…', 'readonly': '只读', 'opening': '正在读取…', 'range': '第 %a%–%b% 行',
+      'locating': '已读取原文，等待替换内容…', 'readonly': '只读', 'opening': '正在读取…', 'range': '第 %a%–%b% 行', 'readCount': '本次读取 %n% 行', 'fileTotal': '文件共 %n% 行',
       'searching': '搜索中…', 'noResult': '没有结果', 'loading': '加载中…',
       'args': '参数', 'result': '结果', 'pending': '等待结果…', 'agentTask': '任务指令', 'agentReply': '回复',
       'empty': '（空）', 'waitUser': '等待用户作答', 'answered': '已作答', 'multi': '可多选', 'fields': '表单字段',
@@ -44,6 +46,8 @@ window.__ModuleLoader__.load({
       'hoverZoom': '悬停查看大图', 'imgSize': '尺寸', 'imgRatio': '比例', 'imgBytes': '大小', 'imgFormat': '格式', 'imgPalette': '主色',
       'imgOrig': '原图 %w% × %h%', 'imgBpp': '%n% 位/像素', 'imgCount': '共 %n% 张', 'animated': '动图', 'imgStored': '附件存为 %f%', 'imgNoPalette': '无法读取像素颜色',
       'agentDone': '子代理已完成', 'agentEnded': '子代理已结束', 'agentBg': '后台运行中', 'agentReceipt': '启动回执', 'moreChars': '还有 %n% 字未显示',
+      'agentMsg': '代理来信', 'agentMsgFrom': '来自 %name%', 'agentMsgPeer': '其他代理', 'agentOutgoing': '发给 %name%', 'agentDelivery': '投递回执', 'agentNotice': '完成通知',
+      'agentWaitLimit': '时限 %time%', 'agentWait': '正在等待新输入', 'agentNoMail': '本轮暂未收到代理消息', 'agentWaitExpired': '本次等待已超时', 'agentWaitReady': '有新输入待处理', 'agentRecent': '本轮最近来信', 'agentNoText': '（无文本正文）',
       'landscape': '横向', 'portrait': '纵向', 'square': '方形',
       'n.shell': '运行命令', 'n.terminal_open': '打开终端', 'n.terminal_send': '终端输入', 'n.terminal_read': '读取终端',
       'n.terminal_signal': '终端信号', 'n.terminal_close': '关闭终端', 'n.terminal_list': '终端列表',
@@ -79,13 +83,15 @@ window.__ModuleLoader__.load({
       'chars': '%n% chars', 'lines': '%n% lines', 'charsLong': '%n% chars',
       'parallel': '+%n% parallel', 'follow': 'Follow latest', 'collapse': 'Collapse live view', 'expand': 'Expand live view',
       'resize': 'Resize panel', 'resizeHint': 'Drag to resize, double-click to reset; arrow keys work too',
+      'railWidth': 'Resize left pane', 'railWidthHint': 'Drag or use the arrow keys to resize; double-click to reset',
+      'termTheme': 'Terminal appearance', 'termTheme.light': 'Light', 'termTheme.dark': 'Dark',
       'history': 'Tool calls this turn', 'diffMode': 'Diff layout',
       'running': 'Running', 'preparing': 'Preparing', 'waitingOutput': 'Command running; output appears when it finishes',
       'background': 'Started in background', 'exit': 'exit %n%', 'signal': 'signal %n%',
       'failed': 'Failed', 'done': 'Done', 'streaming': 'Composing',
       'writing': 'Writing', 'written': 'Written', 'editing': 'Editing', 'edited': 'Edited',
       'unified': 'Unified', 'split': 'Split', 'replaceAll': 'Replace all', 'unchanged': '%n% unchanged lines',
-      'locating': 'Original received; waiting for the replacement…', 'readonly': 'Read-only', 'opening': 'Reading…', 'range': 'Lines %a%–%b%',
+      'locating': 'Original received; waiting for the replacement…', 'readonly': 'Read-only', 'opening': 'Reading…', 'range': 'Lines %a%–%b%', 'readCount': 'Read %n% lines', 'fileTotal': 'File total %n% lines',
       'searching': 'Searching…', 'noResult': 'No results', 'loading': 'Loading…',
       'args': 'Arguments', 'result': 'Result', 'pending': 'Waiting for result…', 'agentTask': 'Instructions', 'agentReply': 'Reply',
       'empty': '(empty)', 'waitUser': 'Waiting for the user', 'answered': 'Answered', 'multi': 'Multiple choice', 'fields': 'Form fields',
@@ -94,6 +100,8 @@ window.__ModuleLoader__.load({
       'hoverZoom': 'Hover to enlarge', 'imgSize': 'Size', 'imgRatio': 'Ratio', 'imgBytes': 'Bytes', 'imgFormat': 'Format', 'imgPalette': 'Palette',
       'imgOrig': 'Original %w% × %h%', 'imgBpp': '%n% bits/pixel', 'imgCount': '%n% images', 'animated': 'Animated', 'imgStored': 'Stored as %f%', 'imgNoPalette': 'Pixel colors unavailable',
       'agentDone': 'Subagent finished', 'agentEnded': 'Subagent ended', 'agentBg': 'Running in background', 'agentReceipt': 'Launch receipt', 'moreChars': '%n% more characters not shown',
+      'agentMsg': 'Agent message', 'agentMsgFrom': 'From %name%', 'agentMsgPeer': 'another agent', 'agentOutgoing': 'To %name%', 'agentDelivery': 'Delivery receipt', 'agentNotice': 'Completion notice',
+      'agentWaitLimit': 'Limit %time%', 'agentWait': 'Waiting for input', 'agentNoMail': 'No agent messages received this turn', 'agentWaitExpired': 'Wait timed out', 'agentWaitReady': 'New input pending', 'agentRecent': 'Recent messages this turn', 'agentNoText': '(no text content)',
       'landscape': 'Landscape', 'portrait': 'Portrait', 'square': 'Square',
       'n.shell': 'Run command', 'n.terminal_open': 'Open terminal', 'n.terminal_send': 'Terminal input', 'n.terminal_read': 'Read terminal',
       'n.terminal_signal': 'Signal terminal', 'n.terminal_close': 'Close terminal', 'n.terminal_list': 'Terminals',
@@ -339,7 +347,7 @@ window.__ModuleLoader__.load({
         case 'subagent_fork': return fam('agent', 'agent', 'n.subagent_fork', 'violet');
         case 'send_message': return fam('agent', 'agent', 'n.send_message', 'violet');
         case 'spawn_teammate': return fam('agent', 'agent', 'n.spawn_teammate', 'violet');
-        case 'wait_agent': return fam('card', 'agent', 'n.wait_agent', 'violet');
+        case 'wait_agent': return fam('wait', 'agent', 'n.wait_agent', 'violet');
         case 'list_agents': return fam('card', 'agent', 'n.list_agents', 'violet');
         case 'interrupt_agent': return fam('card', 'stop', 'n.interrupt_agent', 'rose');
         case 'list_subagent_models': return fam('card', 'cpu', 'n.list_subagent_models', 'violet');
@@ -411,6 +419,9 @@ window.__ModuleLoader__.load({
       if (item.type === 'agent-settled') {
         const r = item.source && item.source.stopReason;
         return { title: t(r === 'completed' || !r ? 'agentDone' : 'agentEnded'), sum: firstLine(item.source && item.source.summary || item.text, 100), icon: 'agent', mono: false, acc: 'violet' };
+      }
+      if (item.type === 'relay') {
+        return { title: t('agentMsg'), sum: firstLine((item.from ? '@' + item.from + ' · ' : '') + item.text, 120), icon: 'agent', mono: false, acc: 'violet' };
       }
       const b = item.block;
       const f = familyOf(b);
@@ -502,6 +513,25 @@ window.__ModuleLoader__.load({
       if (l && (l.kind === 'step' || l.kind === 'turn') && l.turn && typeof l.turn.turn === 'number') return l.turn.turn;
       return undefined;
     }
+    // A user message becomes a chat node of kind `user` (or `steering` when it
+    // steers a turn already running). Just after a follow-up is sent, that
+    // node is the newest one while the new turn is not in the snapshot yet, so
+    // everything else in the snapshot still belongs to the turn before it.
+    // Hidden prompt nodes may trail the message; any other rendered node means
+    // the new turn has already produced activity.
+    const HUMAN_NODE_KINDS = { user: true, steering: true };
+    function tailIsHumanMessage(chat, order) {
+      const stop = Math.max(0, order.length - 12);
+      for (let i = order.length - 1; i >= stop; i--) {
+        const node = chat.nodes.get(order[i]);
+        if (!node) continue;
+        if (HUMAN_NODE_KINDS[node.kind] === true) return true;
+        const data = node.data;
+        const hidden = (data && data.visibility === 'hidden') || node.kind === 'system-prompt' || node.kind === 'request-prompt';
+        if (!hidden) return false;
+      }
+      return false;
+    }
 
     function buildModel(chat, now) {
       if (now === undefined) now = Date.now();
@@ -517,6 +547,15 @@ window.__ModuleLoader__.load({
 
       const byId = new Map();
       const order = chat.order || [];
+      // The newest nodes can already belong to a turn the timeline does not
+      // list yet (the moment a follow-up starts). Adopt that turn, otherwise
+      // the turn before it still reads as current and can stage its last panel.
+      for (let i = order.length - 1; i >= 0 && i >= order.length - 12; i--) {
+        const nt = nodeTurn(chat.nodes.get(order[i]));
+        if (nt === undefined) continue;
+        if (turn === undefined || nt > turn) turn = nt;
+        break;
+      }
       for (let i = order.length - 1; i >= 0 && byId.size < HISTORY; i--) {
         const node = chat.nodes.get(order[i]);
         if (!node) continue;
@@ -539,7 +578,7 @@ window.__ModuleLoader__.load({
       // `subagent-settled` context message; surface it as its own activity.
       // Every other non-user context message of this turn is a context
       // injection (instruction files, skill catalog, recalled sessions...).
-      let settledNotice = null;
+      const notices = [];
       const injections = [];
       for (let i = order.length - 1; i >= 0 && i >= order.length - CONTEXT_SCAN; i--) {
         const node = chat.nodes.get(order[i]);
@@ -548,10 +587,14 @@ window.__ModuleLoader__.load({
         if (turn !== undefined && nt !== undefined && nt < turn) break;
         const data = node.data && (node.data.message || node.data.node || node.data);
         const src = data && data.source;
-        if (src && src.kind === 'subagent-settled') {
-          if (!settledNotice) {
-            settledNotice = { id: 'settled:' + (data.seq || node.anchorSeq || i), type: 'agent-settled', source: src,
-              text: contentText(data.content), at: data.time || 0, running: false };
+        const isContextNode = node.kind === 'context' || node.kind === 'turn-trigger' || (data && data.kind === 'context');
+        if (isContextNode && src && (src.kind === 'agent-message' || src.kind === 'subagent-settled')) {
+          // Only the current turn's delivered context, never a session baseline or another agent's transcript.
+          if (nt !== undefined && nt === turn) {
+            const seq = data.seq ?? node.anchorSeq ?? i;
+            if (src.kind === 'agent-message') notices.push(agentLetter(data, seq));
+            else notices.push({ id: 'settled:' + seq, seq, type: 'agent-settled', source: src,
+              text: contentText(data.content), at: data.time || 0, running: false });
           }
           continue;
         }
@@ -563,8 +606,14 @@ window.__ModuleLoader__.load({
         }
       }
 
-      const allItems = Array.from(byId.values()).sort((a, b) => (a.at || 0) - (b.at || 0));
-      if (settledNotice) allItems.push(settledNotice);
+      notices.sort((a, b) => a.at - b.at || a.seq - b.seq);
+      const allItems = [...byId.values(), ...notices];
+      for (const item of byId.values()) {
+        if (toolName(item.block) !== 'wait_agent') continue;
+        // A pinned, finished wait must not acquire messages from its future.
+        const until = item.running ? Infinity : item.block.time;
+        item.messages = notices.filter(n => n.type === 'relay' && n.at <= until).slice(-3);
+      }
       const ctxGroups = groupInjections(injections, allItems);
       for (const g of ctxGroups) allItems.push(g);
       allItems.sort((a, b) => (a.at || 0) - (b.at || 0));
@@ -579,14 +628,21 @@ window.__ModuleLoader__.load({
       const runningItems = history.filter((x) => x.type === 'tool' && x.running);
       const tools = history.filter((x) => x.type === 'tool');
       const lastTool = tools.length ? tools[tools.length - 1] : null;
-      // A completion notice is the newest event until a tool call starts after
-      // it, so it holds the stage instead of the follow-up thinking.
-      const noticeFresh = !!(settledNotice && (!lastTool || settledNotice.at >= (lastTool.at || 0)));
+      // A completion notice or an agent message is the newest event until a
+      // tool call starts after it, so it holds the stage over follow-up thinking.
+      const freshNotice = notices[notices.length - 1];
+      const noticeFresh = !!(freshNotice && (!lastTool || freshNotice.at >= (lastTool.at || 0)));
       // A context injection holds the stage for a beat, then yields to the
       // thinking or reply it feeds; a tool call takes over at once.
       const lastCtx = ctxGroups.length ? ctxGroups[ctxGroups.length - 1] : null;
       const ctxFresh = !!(lastCtx && (!lastTool || lastCtx.lastAt >= (lastTool.at || 0)));
       const streamed = streamedItem(partial);
+      // Nothing of this turn exists yet (a follow-up was just sent), so staging
+      // anything here would show the previous turn's last panel before this
+      // turn's first one. Wait instead.
+      if (!runningItems.length && !streamed && tailIsHumanMessage(chat, order)) {
+        return { history: [], live: { id: 'waiting', type: 'waiting', text: '', running: true } };
+      }
       if (runningItems.length > 0) {
         // Parallel calls are one batch: always stage the newest member of the
         // batch, even after it settles, instead of flipping between siblings.
@@ -595,13 +651,12 @@ window.__ModuleLoader__.load({
         live = batch[batch.length - 1] || runningItems[runningItems.length - 1];
         live = Object.assign({}, live, { parallel: runningItems.length });
       } else if (noticeFresh) {
-        live = settledNotice;
+        live = freshNotice;
       } else if (ctxFresh && (!streamed || now - lastCtx.lastAt < CONTEXT_HOLD_MS)) {
         live = lastCtx;
       } else if (streamed) {
         live = streamed;
       }
-      if (!live && settledNotice && (!lastTool || settledNotice.at >= (lastTool.at || 0))) live = settledNotice;
       if (!live && ctxFresh) live = lastCtx;
       if (!live && lastTool) live = backgroundLaunch(lastTool) ? { id: 'waiting:' + lastTool.id, type: 'waiting', text: '', running: true } : lastTool;
       if (!live) live = { id: 'waiting', type: 'waiting', text: '', running: true };
@@ -710,6 +765,17 @@ window.__ModuleLoader__.load({
       if (meta && typeof meta === 'object' && meta.kind === 'activation') return true;
       return /started|已启动|running in the background|independently managed/i.test((resultText(item.block) || '').slice(0, 400));
     }
+    function agentLetter(data, seq) {
+      const blocks = Array.isArray(data.content) ? data.content : [];
+      // DSH prepends the attribution as a separate text block. Do not strip a
+      // similar-looking sentence from an author's message on older hosts.
+      const first = blocks[0];
+      const header = first && first.type === 'text' && typeof first.text === 'string'
+        ? /^Agent ([^\r\n]+) sent a message: $/.exec(first.text) : null;
+      const from = header ? header[1] : data.source.senderSessionId || '';
+      return { id: 'relay:' + seq, seq, type: 'relay', at: data.time || 0, from,
+        text: contentText(header ? blocks.slice(1) : blocks), running: false };
+    }
     function contentText(content) {
       if (!Array.isArray(content)) return '';
       const parts = [];
@@ -805,6 +871,8 @@ window.__ModuleLoader__.load({
       flow: ['M3.5 5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z', 'M12.5 14a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z', 'M3.5 5v2.5a2 2 0 0 0 2 2h5a2 2 0 0 1 2 2v-.5'],
       stop: ['M8 14a6 6 0 1 0 0-12 6 6 0 0 0 0 12z', 'M6 6h4v4H6z'],
       list: ['M5.5 4h8', 'M5.5 8h8', 'M5.5 12h8', 'M2.5 4h.1', 'M2.5 8h.1', 'M2.5 12h.1'],
+      sun: ['M10.67 8a2.67 2.67 0 1 1-5.34 0 2.67 2.67 0 1 1 5.34 0z', 'M8 1.33v1.34m0 10.66v1.34M1.33 8h1.34m10.66 0h1.34M3.29 3.29l.94.94m7.54 7.54.94.94m0-9.42-.94.94m-7.54 7.54-.94.94'],
+      moon: ['M13.99 8.53A6 6 0 0 1 7.47 2.01a6 6 0 1 0 6.52 6.52z'],
       chevronDown: ['M4 6l4 4 4-4'],
       chevronUp: ['M4 10l4-4 4 4'],
       follow: ['M8 2.5v8', 'M4.5 7.5 8 11l3.5-3.5', 'M3.5 13.5h9'],
@@ -1080,13 +1148,46 @@ window.__ModuleLoader__.load({
     // ==================================================================
     // Terminal views
     // ==================================================================
-    function TermFrame({ title, status, children }) {
+    // Shared two-column shell for tool panels: the left rail owns identity and
+    // state, while the right side stays dedicated to the tool's operation view.
+    function ToolRail({ block, f, t, status }) {
+      const label = t(f.title);
+      const title = label === f.title ? t('n.generic') : label;
+      return h('div', { className: 'tlv-card-side', 'data-rail': f.icon },
+        h('span', { className: cx('tlv-tile', !isSettled(block) && 'is-live') }, h(Icon, { name: f.icon, size: 20, stroke: 1.4 })),
+        h('div', { className: 'tlv-think-label', title }, title),
+        status || h(StatePill, { block, t }));
+    }
+    function ToolFrame({ block, t, status, className, termTheme, children }) {
+      const f = familyOf(block);
+      const surface = f.view === 'shell' || f.view === 'term' ? 'terminal' : f.view === 'read' || f.view === 'code' ? 'editor' : undefined;
+      return h('div', { className: 'tlv-stage tlv-panel tlv-tool-frame', 'data-acc': f.acc, 'data-surface': surface, 'data-term-theme': termTheme },
+        h(ToolRail, { block, f, t, status }),
+        h('div', { className: cx('tlv-tool-main', className) }, children));
+    }
+
+    function normalizeTermTheme(value, hostDark) {
+      return value === 'dark' || value === 'light' ? value : hostDark ? 'dark' : 'light';
+    }
+    const hostIsDark = () => typeof document !== 'undefined' && !!document.body?.hasAttribute('data-ds-dark-theme');
+    function observeHostMode(notify) {
+      const observer = new MutationObserver(notify);
+      observer.observe(document.body, { attributes: true, attributeFilter: ['data-ds-dark-theme'] });
+      return () => observer.disconnect();
+    }
+    function TermFrame({ block, t, title, status, children }) {
       const [ref, onScroll] = useStickBottom();
-      return h('div', { className: 'tlv-stage tlv-term' },
+      const [choice, setChoice] = useState(() => load('termTheme', null));
+      const hostDark = useSyncExternalStore(observeHostMode, hostIsDark, () => false);
+      const theme = normalizeTermTheme(choice, hostDark);
+      return h(ToolFrame, { block, t, status, termTheme: theme, className: 'tlv-term' },
         h('div', { className: 'tlv-term-bar' },
           h('span', { className: 'tlv-dots', 'aria-hidden': true }, h('i'), h('i'), h('i')),
           h('span', { className: 'tlv-term-title' }, title),
-          status),
+          h('div', { className: 'tlv-seg tlv-term-switch', role: 'group', 'aria-label': t('termTheme') },
+            ['light', 'dark'].map(value => h('button', { key: value, type: 'button', 'aria-pressed': theme === value,
+              'aria-label': t('termTheme.' + value), title: t('termTheme.' + value), onClick: () => { setChoice(value); save('termTheme', value); } },
+              h(Icon, { name: value === 'light' ? 'sun' : 'moon', size: 12 }), t('termTheme.' + value))))),
         h('div', { className: 'tlv-term-body', ref, onScroll, role: 'log' }, children));
     }
     function termStatus(block, t, ex) {
@@ -1127,7 +1228,7 @@ window.__ModuleLoader__.load({
       const typing = shown < tailText.length;
       const title = `${isPs ? 'pwsh' : (name === 'terminal_send' ? 'terminal' : 'bash')}${cwd ? ' — ' + shortPath(cwd, 48) : ''}`;
       const status = settled && bg && !ex.bad ? h(Pill, { tone: 'neutral' }, t('background')) : termStatus(block, t, ex);
-      return h(TermFrame, { title, status },
+      return h(TermFrame, { block, t, title, status },
         cmdTail.more ? h('div', { className: 'tlv-term-line tlv-dim' }, `… ${t('hiddenAbove', { n: fmtNum(cmdTail.more) })}`) : null,
         cmdLines.map((line, i) => h('div', { key: 'c' + i, className: 'tlv-term-line' },
           i === 0 && !cmdTail.more ? h('span', { className: 'tlv-prompt' }, prompt + ' ') : h('span', { className: 'tlv-prompt tlv-dim' }, '>> '),
@@ -1151,7 +1252,7 @@ window.__ModuleLoader__.load({
       }).filter(Boolean).join(' ');
       const text = settled ? (resultText(block) || '').replace(/\s+$/, '') : '';
       const sid = aText(block, 'sessionId') || aText(block, 'job_id') || aText(block, 'id') || '';
-      return h(TermFrame, { title: `${name}${sid ? ' — ' + sid.slice(0, 24) : ''}`, status: termStatus(block, t, null) },
+      return h(TermFrame, { block, t, title: `${name}${sid ? ' — ' + sid.slice(0, 24) : ''}`, status: termStatus(block, t, null) },
         h('div', { className: 'tlv-term-line' }, h('span', { className: 'tlv-prompt' }, '❯ '), hlShell(`${name} ${args}`.trim(), true)),
         !settled ? h('div', { className: 'tlv-term-line tlv-dim' }, h(Spin), ' ', t('pending'), ' ', h('span', { className: 'tlv-cursor' })) : null,
         settled && text ? h(OutputLines, { text, isErr: block.isError, t }) : null,
@@ -1170,8 +1271,8 @@ window.__ModuleLoader__.load({
           h('span', { className: 'tlv-ln-tx' }, hl(line, lang), caret && isLast ? h('span', { className: 'tlv-caret' }) : null));
       });
     }
-    function EditorFrame({ path, label, pathPending, badge, children, status }) {
-      return h('div', { className: 'tlv-stage tlv-ed' },
+    function EditorFrame({ block, t, path, label, pathPending, badge, children, status, info }) {
+      return h(ToolFrame, { block, t, status: Array.isArray(status) ? status[0] : status, className: 'tlv-ed' },
         h('div', { className: 'tlv-ed-tabs' },
           h('div', { className: 'tlv-ed-tab' },
             h('span', { className: 'tlv-ext', style: { background: extColor(path) }, 'aria-hidden': true }),
@@ -1179,7 +1280,7 @@ window.__ModuleLoader__.load({
             badge),
           h('div', { className: 'tlv-ed-crumb', title: path }, shortPath(path, 70))),
         children,
-        h('div', { className: 'tlv-ed-status' }, status));
+        h('div', { className: 'tlv-ed-status' }, info || status));
     }
 
     function codeSource(block, kind) {
@@ -1238,8 +1339,8 @@ window.__ModuleLoader__.load({
       return h(EditorFrame, {
         path: src.path, label, pathPending: isWrite && !src.path,
         badge: !settled ? h('span', { className: 'tlv-dirty', 'aria-hidden': true }) : null,
-        status: [
-          h('span', { key: 's', 'data-tone': settled ? (block.isError ? 'bad' : 'good') : 'live' }, state),
+        block, t, status: h(Pill, { tone: settled ? (block.isError ? 'bad' : 'good') : 'live' }, state),
+        info: [
           h('span', { key: 'l' }, t('lines', { n: fmtNum(total) })),
           h('span', { key: 'c' }, t('charsLong', { n: fmtNum(content.length) })),
           h('span', { key: 'g', className: 'tlv-grow' }),
@@ -1253,8 +1354,8 @@ window.__ModuleLoader__.load({
           : h(CodeLines, { lines, startNo: start + 1, lang, caret: streaming })));
     }
 
-    // Parses only the first MAX_LINES numbered rows and reads the total from
-    // the reader's trailer, e.g. "(End of file - total 32 lines)".
+    // Parses only the first MAX_LINES numbered rows. Trailer metadata is kept
+    // separate: a range describes this tool return, while `total` is the file.
     function parseReadResult(text) {
       const s = String(text || '');
       const rows = [];
@@ -1264,12 +1365,15 @@ window.__ModuleLoader__.load({
         if (m) rows.push({ no: Number(m[1]), text: m[2].length > 400 ? m[2].slice(0, 400) + '…' : m[2] });
         if (rows.length >= MAX_LINES) break;
       }
-      const trailer = s.slice(-200);
-      const tm = /total (\d+) lines|of (\d+)\./.exec(trailer);
-      const total = tm ? Number(tm[1] || tm[2]) : 0;
-      const sm = /Showing lines (\d+)-(\d+)/.exec(trailer);
-      const lastShown = sm ? Number(sm[2]) : (tm && tm[1] ? Number(tm[1]) : 0);
-      return { rows, total, lastShown };
+      const trailer = s.slice(-400);
+      const showing = /(?:^|\n)\((?:Output capped\. )?Showing lines\s+(\d+)-(\d+)(?: of (\d+))?\.(?: Use offset=\d+ to continue\.)?\)\s*(?:<\/content>\s*)?$/i.exec(trailer);
+      const eof = /(?:^|\n)\(End of file - total (\d+) lines?\)\s*(?:<\/content>\s*)?$/i.exec(trailer);
+      const total = showing?.[3] !== undefined ? Number(showing[3]) : eof ? Number(eof[1]) : null;
+      const start = showing ? Number(showing[1]) : (rows[0]?.no || 0);
+      const end = showing ? Number(showing[2]) : (eof ? total : (rows[rows.length - 1]?.no || 0));
+      const returnedCount = (showing || eof) && start > 0 && end >= start ? end - start + 1
+        : total === 0 ? 0 : (!showing && !eof && rows.length > 0 && rows.length < MAX_LINES ? rows.length : null);
+      return { rows, total, returnedCount, start, end, lastShown: end };
     }
     function ReadView({ block, t }) {
       const path = pickText(block, ['file_path', 'path']) || '';
@@ -1278,17 +1382,16 @@ window.__ModuleLoader__.load({
       const parsed = useMemo(() => parseReadResult(text), [text]);
       const rows = parsed.rows;
       const lang = langOf(path);
-      const status = [];
-      if (!settled) status.push(h('span', { key: 's', 'data-tone': 'live' }, t('opening')));
-      else if (block.isError) status.push(h('span', { key: 's', 'data-tone': 'bad' }, t('failed')));
-      else {
-        status.push(h('span', { key: 's', 'data-tone': 'good' }, t('readonly')));
-        if (rows.length) status.push(h('span', { key: 'r' }, t('range', { a: rows[0].no, b: parsed.lastShown || rows[rows.length - 1].no })));
-        if (parsed.total) status.push(h('span', { key: 't' }, t('lines', { n: fmtNum(parsed.total) })));
+      const info = [];
+      const status = h(Pill, { tone: !settled ? 'live' : block.isError ? 'bad' : 'good' }, t(!settled ? 'opening' : block.isError ? 'failed' : 'readonly'));
+      if (settled && !block.isError) {
+        if (parsed.start && parsed.end) info.push(h('span', { key: 'r' }, t('range', { a: parsed.start, b: parsed.end })));
+        if (parsed.returnedCount !== null) info.push(h('span', { key: 'c' }, t('readCount', { n: fmtNum(parsed.returnedCount) })));
+        if (parsed.total !== null) info.push(h('span', { key: 't' }, t('fileTotal', { n: fmtNum(parsed.total) })));
       }
-      status.push(h('span', { key: 'g', className: 'tlv-grow' }), h('span', { key: 'x' }, (extOf(path) || 'text').toUpperCase()));
+      info.push(h('span', { key: 'g', className: 'tlv-grow' }), h('span', { key: 'x' }, (extOf(path) || 'text').toUpperCase()));
       const lastRow = rows.length ? rows[rows.length - 1].no : 0;
-      const hidden = parsed.lastShown > lastRow ? parsed.lastShown - lastRow : 0;
+      const hidden = parsed.end > lastRow && parsed.returnedCount > rows.length ? parsed.end - lastRow : 0;
       let body;
       if (!settled) {
         body = h('div', { className: 'tlv-ed-code' }, [72, 54, 88, 40, 64, 80, 36].map((w, i) => h('div', { key: i, className: 'tlv-ln' },
@@ -1300,7 +1403,7 @@ window.__ModuleLoader__.load({
       } else {
         body = h('div', { className: 'tlv-ed-code tlv-raw' }, text.slice(0, MAX_CHARS) || t('empty'));
       }
-      return h(EditorFrame, { path, badge: h('span', { className: 'tlv-ro' }, h(Icon, { name: 'lock', size: 11 })), status }, body);
+      return h(EditorFrame, { block, t, info, path, badge: h('span', { className: 'tlv-ro' }, h(Icon, { name: 'lock', size: 11 })), status }, body);
     }
 
     // ==================================================================
@@ -1328,17 +1431,32 @@ window.__ModuleLoader__.load({
     }
     function DiffRowsSplit({ ops }) {
       const rows = splitRows(ops);
-      const side = (op, which) => {
-        if (!op) return h('div', { className: 'tlv-sr', 'data-t': 'void' }, h('span', { className: 'tlv-dr-no' }), h('span', { className: 'tlv-dr-tx' }, ' '));
+      const side = (op, which, key) => {
         const t2 = op.t === '=' ? '=' : (which === 'l' ? '-' : '+');
         const no = which === 'l' ? op.o : op.n;
-        return h('div', { className: 'tlv-sr', 'data-t': t2 },
+        return h('div', { key, className: 'tlv-sr', 'data-t': t2 },
           h('span', { className: 'tlv-dr-no' }, no || ''),
           h('span', { className: 'tlv-dr-tx' }, op.t === '=' ? (op.text === '' ? ' ' : op.text) : withMark(op.text, op.mark, which === 'l' ? 'tlv-chg-del' : 'tlv-chg-add')));
       };
-      return rows.map((r, i) => (r.gap
-        ? h('div', { key: i, className: 'tlv-dgap', 'data-file': r.gap.file ? '' : undefined }, gapLabel(r.gap))
-        : h('div', { key: i, className: 'tlv-split-row' }, side(r.l, 'l'), side(r.r, 'r'))));
+      const groups = [];
+      for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        if (row.gap) {
+          groups.push(h('div', { key: i, className: 'tlv-dgap', 'data-file': row.gap.file ? '' : undefined }, gapLabel(row.gap)));
+        } else if (row.l && row.r) {
+          groups.push(h('div', { key: i, className: 'tlv-split-row' }, side(row.l, 'l'), side(row.r, 'r')));
+        } else {
+          // One painted cell per contiguous missing side, even when its peers wrap.
+          const start = i;
+          const which = row.l ? 'l' : 'r';
+          const missing = row.l ? 'r' : 'l';
+          while (rows[i + 1]?.[which] && !rows[i + 1][missing]) i++;
+          const lines = h('div', { className: 'tlv-split-lines' }, rows.slice(start, i + 1).map((r, n) => side(r[which], which, n)));
+          const blank = h('div', { className: 'tlv-sr', 'data-t': 'void', 'aria-hidden': true });
+          groups.push(h('div', { key: start, className: 'tlv-split-row' }, row.l ? lines : blank, row.l ? blank : lines));
+        }
+      }
+      return groups;
     }
 
     function DiffView({ block, t, mode, setMode }) {
@@ -1385,8 +1503,9 @@ window.__ModuleLoader__.load({
       const [ref, onScroll] = useStickBottom();
       const title = isPatch ? (data.files.length === 1 ? data.files[0].path : data.files.map((f) => basename(f.path)).join(', ')) : path;
       const state = settled ? (block.isError ? t('failed') : t('edited')) : t('editing');
-      return h('div', { className: 'tlv-stage tlv-ed tlv-diff' },
+      return h(ToolFrame, { block, t, status: h(Pill, { tone: settled ? (block.isError ? 'bad' : 'good') : 'live' }, state), className: 'tlv-ed tlv-diff' },
         h('div', { className: 'tlv-diff-head' },
+          h('div', { className: 'tlv-diff-meta' },
           h('span', { className: 'tlv-ext', style: { background: extColor(title) }, 'aria-hidden': true }),
           h('span', { className: 'tlv-ed-name', title }, isPatch ? title : basename(title)),
           !isPatch && path ? h('span', { className: 'tlv-ed-crumb-inline', title: path }, shortPath(path, 48)) : null,
@@ -1397,8 +1516,7 @@ window.__ModuleLoader__.load({
               const adds = total ? Math.round((data.add / total) * 5) : 0;
               return h('i', { key: i, 'data-k': total === 0 ? 'n' : (i < adds ? 'a' : 'd') });
             }))),
-          replaceAll ? h(Pill, { tone: 'neutral' }, t('replaceAll')) : null,
-          h('span', { className: 'tlv-diff-state', 'data-tone': settled ? (block.isError ? 'bad' : 'good') : 'live' }, !settled ? h(Spin) : null, state),
+          replaceAll ? h(Pill, { tone: 'neutral' }, t('replaceAll')) : null),
           h('div', { className: 'tlv-seg', role: 'group', 'aria-label': t('diffMode') },
             ['unified', 'split'].map((m) => h('button', { key: m, type: 'button', 'aria-pressed': mode === m, onClick: () => setMode(m) }, t(m))))),
         data.locating ? h('div', { className: 'tlv-diff-note' }, h(Spin), ' ', t('locating')) : null,
@@ -1489,12 +1607,11 @@ window.__ModuleLoader__.load({
       }, [name, query]);
       const head = useMemo(() => headLines(text, MAX_LINES), [text]);
       const lines = head.lines;
-      return h('div', { className: 'tlv-stage tlv-panel tlv-search' },
+      return h(ToolFrame, { block, t, className: 'tlv-search' },
         h('div', { className: 'tlv-sbar' },
           h(Icon, { name: 'search', size: 14 }),
           h('span', { className: 'tlv-sbar-q' }, query || '…', !aDone(block, queryKey) ? h('span', { className: 'tlv-caret' }) : null),
-          chips.slice(0, 2).map(([k, v]) => h('span', { key: k, className: 'tlv-chip', title: v }, shortPath(v, 30))),
-          h(StatePill, { block, t })),
+          chips.slice(0, 2).map(([k, v]) => h('span', { key: k, className: 'tlv-chip', title: v }, shortPath(v, 30)))),
         h('div', { className: 'tlv-sres' },
           !settled ? h('div', { className: 'tlv-empty' }, h(Spin), ' ', t('searching'))
             : text.trim() === '' ? h('div', { className: 'tlv-empty' }, t('noResult'))
@@ -1566,15 +1683,14 @@ window.__ModuleLoader__.load({
       let host = '';
       if (url) { try { host = new URL(url).host; } catch { host = url; } }
       const hostAt = url ? url.indexOf(host) : -1;
-      return h('div', { className: 'tlv-stage tlv-panel tlv-web' },
+      return h(ToolFrame, { block, t, className: 'tlv-web' },
         h('div', { className: 'tlv-web-bar' },
           h('span', { className: 'tlv-dots is-soft', 'aria-hidden': true }, h('i'), h('i'), h('i')),
           h('div', { className: 'tlv-addr' },
             h(Icon, { name: url ? 'lock' : 'search', size: 12 }),
             url ? h('span', { className: 'tlv-addr-url' }, hostAt >= 0 ? url.slice(0, hostAt) : '', h('b', null, host), hostAt >= 0 ? url.slice(hostAt + host.length) : '')
               : h('span', { className: 'tlv-addr-url is-q' }, query || '…'),
-            !settled ? h('span', { className: 'tlv-addr-load' }) : null),
-          h(StatePill, { block, t })),
+            !settled ? h('span', { className: 'tlv-addr-load' }) : null)),
         h('div', { className: 'tlv-web-body' },
           !settled ? h('div', { className: 'tlv-web-skel' }, [92, 70, 84].map((w, i) => h('div', { key: i, className: 'tlv-res' },
             h('span', { className: 'tlv-skel-bar', style: { width: '30%' } }), h('span', { className: 'tlv-skel-bar is-tall', style: { width: w + '%' } }))))
@@ -1657,11 +1773,11 @@ window.__ModuleLoader__.load({
           h('div', { className: 'tlv-agent-head' },
             h('div', { className: 'tlv-agent-desc' }, desc || (name === 'send_message' && agent ? '→ @' + agent : t(isLaunch ? 'n.subagent' : 'n.send_message')))),
           prompt ? h('div', { className: 'tlv-thread' },
-            h('div', { className: 'tlv-thread-h' }, h('span', { className: 'tlv-thread-dot is-out' }), t('agentTask'),
+            h('div', { className: 'tlv-thread-h' }, h('span', { className: 'tlv-thread-dot is-out' }), name === 'send_message' ? t('agentOutgoing', { name: agent ? '@' + agent : t('agentMsgPeer') }) : t('agentTask'),
               h('span', { className: 'tlv-thread-n' }, t('charsLong', { n: fmtNum(prompt.length) }))),
             h(LongText, { text: prompt, t, tone: 'out' })) : null,
           settled ? h('div', { className: 'tlv-thread' },
-            h('div', { className: 'tlv-thread-h' }, h('span', { className: 'tlv-thread-dot is-in' }), t(background ? 'agentReceipt' : 'agentReply'),
+            h('div', { className: 'tlv-thread-h' }, h('span', { className: 'tlv-thread-dot is-in' }), t(block.isError ? 'failed' : name === 'send_message' ? 'agentDelivery' : background ? 'agentReceipt' : 'result'),
               h('span', { className: 'tlv-thread-n' }, t('charsLong', { n: fmtNum(reply.length) }))),
             h(LongText, { text: reply, t, tone: 'in', isErr: block.isError })) : null));
     }
@@ -1678,7 +1794,7 @@ window.__ModuleLoader__.load({
         h('div', { className: 'tlv-agent-main' },
           h('div', { className: 'tlv-agent-head' }, h('div', { className: 'tlv-agent-desc' }, src.summary || t('agentDone'))),
           h('div', { className: 'tlv-thread' },
-            h('div', { className: 'tlv-thread-h' }, h('span', { className: 'tlv-thread-dot is-in' }), t('agentReply'),
+            h('div', { className: 'tlv-thread-h' }, h('span', { className: 'tlv-thread-dot is-in' }), t('agentNotice'),
               h('span', { className: 'tlv-thread-n' }, t('charsLong', { n: fmtNum(item.text.length) }))),
             h(LongText, { text: item.text, t, tone: 'in', isErr: !ok }))));
     }
@@ -1687,12 +1803,10 @@ window.__ModuleLoader__.load({
       const todos = aValue(block, 'todos');
       const list = Array.isArray(todos) ? todos : [];
       const done = list.filter((x) => x && x.status === 'completed').length;
-      return h('div', { className: 'tlv-stage tlv-panel tlv-todo' },
+      return h(ToolFrame, { block, t, className: 'tlv-todo' },
         h('div', { className: 'tlv-todo-head' },
           h('span', { className: 'tlv-todo-ring', style: { '--p': list.length ? Math.round((done / list.length) * 100) : 0 } }),
-          h('span', { className: 'tlv-todo-count' }, `${done} / ${list.length || '…'}`),
-          h('span', { className: 'tlv-grow' }),
-          h(StatePill, { block, t })),
+          h('span', { className: 'tlv-todo-count' }, `${done} / ${list.length || '…'}`)),
         h('div', { className: 'tlv-todo-list' },
           list.length === 0 ? h('div', { className: 'tlv-empty' }, h(Spin), ' ', t('loading'))
             : list.map((x, i) => {
@@ -1706,8 +1820,8 @@ window.__ModuleLoader__.load({
     function FilesView({ block, t }) {
       const files = aValue(block, 'files');
       const list = Array.isArray(files) ? files : [];
-      return h('div', { className: 'tlv-stage tlv-panel tlv-files' },
-        h('div', { className: 'tlv-q-head' }, h(Icon, { name: 'doc', size: 15 }), h('span', { className: 'tlv-q-title' }, t('files', { n: list.length || '…' })), h('span', { className: 'tlv-grow' }), h(StatePill, { block, t })),
+      return h(ToolFrame, { block, t, className: 'tlv-files' },
+        h('div', { className: 'tlv-q-head' }, h('span', { className: 'tlv-q-title' }, t('files', { n: list.length || '…' }))),
         h('div', { className: 'tlv-file-grid' }, list.map((f, i) => {
           const p = (f && f.path) || '';
           return h('div', { key: i, className: 'tlv-file' },
@@ -1891,7 +2005,7 @@ window.__ModuleLoader__.load({
       const spec = (label, value, sub) => h('div', { className: 'tlv-spec', title: sub || undefined },
         h('div', { className: 'tlv-spec-l' }, label),
         h('div', { className: 'tlv-spec-v' }, value || '—', sub ? h('span', { className: 'tlv-spec-s' }, sub) : null));
-      return h('div', { className: 'tlv-stage tlv-panel tlv-image' },
+      return h(ToolFrame, { block, t, className: 'tlv-image' },
         h('div', Object.assign({
           className: cx('tlv-photo', (!settled || (showImg && !loaded)) && 'is-loading', showImg && loaded && 'has-img', zoom.anchor && 'is-zoomed'),
         }, zoom.bind),
@@ -1905,8 +2019,7 @@ window.__ModuleLoader__.load({
             h('span', { className: 'tlv-file-badge is-sm', style: { background: extColor(path || ('x.' + fmt.toLowerCase())) } }, (fmt || 'IMG').slice(0, 4)),
             h('div', { className: 'tlv-image-id' },
               h('div', { className: 'tlv-file-name' }, basename(path) || '—'),
-              h('div', { className: 'tlv-file-desc', title: path }, shortPath(path, 56))),
-            h(StatePill, { block, t })),
+              h('div', { className: 'tlv-file-desc', title: path }, shortPath(path, 56)))),
           h('div', { className: 'tlv-specs' },
             spec(t('imgSize'), w && hgt ? `${w} × ${hgt}` : '', orig ? t('imgOrig', { w: orig.width, h: orig.height }) : null),
             spec(t('imgRatio'), aspectLabel(w, hgt), w && hgt ? t(w > hgt ? 'landscape' : w < hgt ? 'portrait' : 'square') : null),
@@ -2004,6 +2117,8 @@ window.__ModuleLoader__.load({
           item.entries.length > entries.length ? h('div', { className: 'tlv-ctx-more' }, t('ctx.more', { n: fmtNum(item.entries.length - entries.length) })) : null));
     }
 
+    // Every panel shares one frame: a narrow column on the left with the
+    // glyph and status, the content on the right.
     function CardView({ block, t, f }) {
       const settled = isSettled(block);
       const keys = (f.primary || []).concat(PRIMARY_KEYS);
@@ -2012,21 +2127,61 @@ window.__ModuleLoader__.load({
       const { chips, longs } = argEntries(block, primaryKey);
       const text = settled ? resultText(block) || '' : '';
       const [ref, onScroll] = useStickBottom();
-      let title = t(f.title);
-      if (title === f.title) title = t('n.generic');
       return h('div', { className: 'tlv-stage tlv-panel tlv-card', 'data-acc': f.acc },
-        h('div', { className: 'tlv-card-top' },
-          h('span', { className: cx('tlv-tile', !settled && 'is-live') }, h(Icon, { name: f.icon, size: 20, stroke: 1.4 })),
-          h('div', { className: 'tlv-card-id' },
-            h('div', { className: 'tlv-card-kicker' }, title, h('span', { className: 'tlv-card-tool' }, toolName(block))),
-            h('div', { className: 'tlv-card-primary' }, primary ? firstLine(primary, 160) : h('span', { className: 'tlv-dim' }, '—'))),
-          h(StatePill, { block, t })),
-        chips.length ? h('div', { className: 'tlv-chips' }, chips.map(([k, v]) => h('span', { key: k, className: 'tlv-kchip', title: `${k}: ${v}` }, h('b', null, k), v))) : null,
-        h('div', { className: 'tlv-card-body', ref, onScroll },
-          longs.map(([k, v]) => h('div', { key: k, className: 'tlv-sec' }, h('div', { className: 'tlv-sec-h' }, k), h('div', { className: 'tlv-sec-b is-clamp' }, v.slice(0, 1200)))),
-          h('div', { className: 'tlv-sec' }, h('div', { className: 'tlv-sec-h' }, t('result')),
-            settled ? (text ? h(JsonOrText, { text }) : h('div', { className: 'tlv-dim' }, t('empty')))
-              : h('div', { className: 'tlv-empty is-tight' }, h(Spin), ' ', t('pending')))));
+        h(ToolRail, { block, f, t }),
+        h('div', { className: 'tlv-card-main', ref, onScroll },
+          h('div', { className: 'tlv-card-top' },
+            h('div', { className: 'tlv-card-id' },
+              h('div', { className: 'tlv-card-kicker' }, h('span', { className: 'tlv-card-tool' }, toolName(block))),
+              h('div', { className: 'tlv-card-primary' }, primary ? firstLine(primary, 160) : h('span', { className: 'tlv-dim' }, '—')))),
+          chips.length ? h('div', { className: 'tlv-chips' }, chips.map(([k, v]) => h('span', { key: k, className: 'tlv-kchip', title: `${k}: ${v}` }, h('b', null, k), v))) : null,
+          h('div', { className: 'tlv-card-body' },
+            longs.map(([k, v]) => h('div', { key: k, className: 'tlv-sec' }, h('div', { className: 'tlv-sec-h' }, k), h('div', { className: 'tlv-sec-b is-clamp' }, v.slice(0, 1200)))),
+            h('div', { className: 'tlv-sec' }, h('div', { className: 'tlv-sec-h' }, t('result')),
+              settled ? (text ? h(JsonOrText, { text }) : h('div', { className: 'tlv-dim' }, t('empty')))
+                : h('div', { className: 'tlv-empty is-tight' }, h(Spin), ' ', t('pending'))))));
+    }
+
+    // A message an agent sent into this session (a subagent reporting back, or
+    // an agent-to-agent message): the text is the point, so it gets its own
+    // panel in the same thread shape as a subagent exchange.
+    function IncomingLetter({ item, t }) {
+      return h('div', { className: 'tlv-thread' },
+        h('div', { className: 'tlv-thread-h' }, h('span', { className: 'tlv-thread-dot is-in' }),
+          t('agentMsgFrom', { name: item.from ? '@' + item.from : t('agentMsgPeer') })),
+        h(LongText, { text: item.text || t('agentNoText'), t, tone: 'in' }));
+    }
+    function AgentMessageView({ item, t }) {
+      return h('div', { className: 'tlv-stage tlv-panel tlv-agent', 'data-state': 'done' },
+        h('div', { className: 'tlv-agent-side' }, h(AgentGlyph, { state: 'done' }), h(Pill, { tone: 'live' }, t('agentMsg'))),
+        h('div', { className: 'tlv-agent-main' }, h(IncomingLetter, { item, t })));
+    }
+    function AgentWaitView({ item, t }) {
+      const b = item.block;
+      const settled = isSettled(b);
+      const raw = settled ? resultText(b) : '';
+      let status = settled ? t(b.isError ? 'failed' : 'result') : t('agentWait');
+      let detail = raw;
+      if (settled && !b.isError && raw) {
+        try {
+          const receipt = JSON.parse(raw);
+          if (typeof receipt?.timedOut === 'boolean') {
+            status = t(receipt.timedOut ? 'agentWaitExpired' : 'agentWaitReady');
+            detail = '';
+          }
+        } catch { /* Display unfamiliar tool results verbatim. */ }
+      }
+      const messages = item.messages || [];
+      const timeout = aValue(b, 'timeout_ms');
+      const [ref, onScroll] = useStickBottom();
+      return h('div', { className: 'tlv-stage tlv-panel tlv-agent' },
+        h('div', { className: 'tlv-agent-side' }, h(AgentGlyph, { state: !settled ? 'live' : b.isError ? 'error' : 'done' }), h(StatePill, { block: b, t })),
+        h('div', { className: 'tlv-agent-main', ref, onScroll },
+          h('div', { className: 'tlv-agent-head' }, h('div', { className: 'tlv-agent-desc' }, status),
+            typeof timeout === 'number' && timeout > 0 ? h('span', { className: 'tlv-agent-len' }, t('agentWaitLimit', { time: fmtDur(timeout) })) : null),
+          detail ? h(LongText, { text: detail, t, isErr: b.isError }) : null,
+          messages.length ? h('div', { className: 'tlv-sec-h' }, t('agentRecent')) : h('div', { className: 'tlv-dim' }, t('agentNoMail')),
+          messages.map(msg => h(IncomingLetter, { key: msg.id, item: msg, t }))));
     }
 
     // ==================================================================
@@ -2035,9 +2190,11 @@ window.__ModuleLoader__.load({
     function Stage({ item, t, mode, setMode, sessionId }) {
       if (item.type === 'context') return h(ContextView, { item, t });
       if (item.type === 'agent-settled') return h(AgentSettledView, { item, t });
+      if (item.type === 'relay') return h(AgentMessageView, { item, t });
       if (item.type !== 'tool') return h(ThinkView, { item, t });
       const b = item.block;
       const f = familyOf(b);
+      if (f.view === 'wait') return h(AgentWaitView, { item, t });
       switch (f.view) {
         case 'shell': return h(ShellView, { block: b, t });
         case 'term': return h(TermToolView, { block: b, t });
@@ -2070,20 +2227,96 @@ window.__ModuleLoader__.load({
     // DSH hides the composer stack (and this dock with it) while a business
     // takeover such as the question card owns the composer seat. The dock stays
     // mounted, so it detects that state and steps aside.
-    function useDebounced(value, delay) {
+    // `snap` applies the new value at once instead of after the debounce: used
+    // when there is nothing live, so a hidden dock forgets the call it showed
+    // and the next turn opens on its own first panel rather than the last one.
+    function useDebounced(value, delay, snap) {
       const [shown, setShown] = useState(value);
       useEffect(() => {
+        if (snap) { if (shown !== value) setShown(value); return undefined; }
         if (value === shown) return undefined;
         const id = setTimeout(() => setShown(value), delay);
         return () => clearTimeout(id);
-      }, [value, delay, shown]);
+      }, [value, delay, shown, snap]);
       return shown;
     }
 
-    // Panel height: dragged from the top edge (the dock sits above the
-    // composer, so dragging up grows it), persisted per browser, clamped to
-    // the viewport. Arrow keys resize too; double-click restores the default.
     const PanelHeight = typeof React.createContext === 'function' ? React.createContext(196) : null;
+    const RAIL_MIN_PX = 88;
+    const RAIL_MAX = 34;
+    function railMetrics(lane) {
+      const width = lane.parentElement.getBoundingClientRect().width;
+      const current = width > 0 ? lane.getBoundingClientRect().width / width * 100 : 0;
+      return { width, current, min: width > 0 ? Math.min(RAIL_MAX, RAIL_MIN_PX / width * 100) : 0 };
+    }
+    function useRailWidth() {
+      const [ratio, setRatio] = useState(() => {
+        const saved = load('railWidth', null);
+        // Older resets saved 22 (the old default); new manual values are tagged.
+        const value = typeof saved === 'number' ? (saved === 22 ? null : saved) : saved?.percent;
+        return Number.isFinite(value) && value > 0 && value <= RAIL_MAX ? value : null;
+      });
+      const [active, setActive] = useState(false);
+      const commit = value => { setRatio(value); save('railWidth', value === null ? null : { percent: value }); };
+      const reset = () => commit(null);
+      const measure = el => railMetrics(el.parentElement);
+      const onPointerDown = e => {
+        if (e.button !== 0 || !e.isPrimary) return;
+        e.preventDefault();
+        const el = e.currentTarget;
+        const { width, current, min } = measure(el);
+        const start = e.clientX;
+        let last = null;
+        el.setPointerCapture(e.pointerId);
+        setActive(true);
+        const move = ev => {
+          if (ev.pointerId !== e.pointerId || ev.clientX === start && last === null) return;
+          last = Math.max(min, Math.min(RAIL_MAX, current + (ev.clientX - start) / width * 100));
+          setRatio(last);
+        };
+        const end = ev => {
+          if (ev.pointerId !== e.pointerId) return;
+          el.removeEventListener('pointermove', move);
+          el.removeEventListener('lostpointercapture', end);
+          if (last !== null) commit(last);
+          setActive(false);
+        };
+        el.addEventListener('pointermove', move);
+        el.addEventListener('lostpointercapture', end);
+      };
+      const onKeyDown = e => {
+        const { current, min } = measure(e.currentTarget);
+        if (e.key === 'ArrowLeft') commit(Math.max(min, current - 2));
+        else if (e.key === 'ArrowRight') commit(Math.min(RAIL_MAX, current + 2));
+        else if (e.key === 'Home') reset();
+        else if (e.key === 'End') commit(RAIL_MAX);
+        else return;
+        e.preventDefault();
+      };
+      return { ratio, active, onPointerDown, onKeyDown, reset };
+    }
+    // This sibling of the keyed Stage keeps pointer capture when the tool changes.
+    function RailDivider({ rail, t }) {
+      const lane = useRef(null);
+      const [percent, setPercent] = useState(0);
+      useLayoutEffect(() => {
+        const el = lane.current, host = el.parentElement;
+        const measure = () => {
+          const width = host.getBoundingClientRect().width;
+          if (width > 0) setPercent(Math.round(100 * el.getBoundingClientRect().width / width));
+        };
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(el); observer.observe(host);
+        return () => observer.disconnect();
+      }, []);
+      return h('div', { className: 'tlv-rail-lane', ref: lane },
+        h('div', { className: 'tlv-rail-grip', role: 'separator', 'aria-orientation': 'vertical', tabIndex: 0,
+          'aria-label': t('railWidth'), title: t('railWidthHint'), 'aria-valuemin': 0, 'aria-valuemax': RAIL_MAX,
+          'aria-valuenow': percent, 'aria-valuetext': percent + '%',
+          onPointerDown: rail.onPointerDown, onKeyDown: rail.onKeyDown, onDoubleClick: rail.reset }, h('i')));
+    }
+
     const usePanelH = () => (PanelHeight && typeof React.useContext === 'function' ? React.useContext(PanelHeight) : 196);
     const PANEL_DEFAULT_H = 196;
     const PANEL_MIN_H = 120;
@@ -2153,6 +2386,7 @@ window.__ModuleLoader__.load({
       const running = typeof useSession === 'function' ? useSession(selectRunning) : true;
       const [collapsed, setCollapsed] = useState(() => load('collapsed', false) === true);
       const [height, resize] = usePanelHeight();
+      const rail = useRailWidth();
       const [pin, setPin] = useState(null);
       const [mode, setModeState] = useState(() => (load('diffMode', 'unified') === 'split' ? 'split' : 'unified'));
       const setMode = (m) => { setModeState(m); save('diffMode', m); };
@@ -2163,7 +2397,7 @@ window.__ModuleLoader__.load({
       // A burst of short calls would otherwise flip the stage several times a
       // second; only the call that stays newest for a beat gets shown.
       const liveId = model.live ? model.live.id : null;
-      const shownId = useDebounced(liveId, SWITCH_DEBOUNCE_MS);
+      const shownId = useDebounced(liveId, SWITCH_DEBOUNCE_MS, liveId === null);
       const trackRef = useRef(null);
       // The track is a timeline: it keeps its right (newest) end in view.
       useEffect(() => {
@@ -2181,7 +2415,9 @@ window.__ModuleLoader__.load({
       const d = describe(cur, t);
       const st = statusOf(cur);
       const b = cur.type === 'tool' ? cur.block : null;
-      const stage = h(Guard, { resetKey: cur.id }, h('div', { key: cur.id, className: 'tlv-swap' }, h(Stage, { item: cur, t, mode, setMode, sessionId: props.sessionId })));
+      const stage = h('div', { className: 'tlv-stage-host', style: rail.ratio == null ? undefined : { '--tlv-rail': `max(${RAIL_MIN_PX}px, ${rail.ratio}%)` }, 'data-rail-active': rail.active ? '' : undefined },
+        h(Guard, { resetKey: cur.id }, h('div', { key: cur.id, className: 'tlv-swap' }, h(Stage, { item: cur, t, mode, setMode, sessionId: props.sessionId }))),
+        h(RailDivider, { rail, t }));
       return h('section', { className: 'tlv-root', 'data-collapsed': collapsed ? '' : undefined, 'data-resizing': resize.active ? '' : undefined,
         'aria-label': t('panel'), style: { '--tlv-h': height + 'px' } },
         collapsed ? null : h('div', {
@@ -2221,7 +2457,7 @@ window.__ModuleLoader__.load({
     const CSS = `
 .tlv-root{--tlv-mono:var(--ds-font-family-code,"JetBrains Mono","Cascadia Code","SF Mono",Consolas),"Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Noto Sans SC",monospace;--tlv-h:196px;
   --tlv-add:var(--dsw-alias-state-success-primary,#2da44e);--tlv-del:var(--dsw-alias-state-error-primary,#cf222e);--tlv-live:#4d6bfe;
-  --tlv-code-bg:var(--dsw-alias-markdown-code-block,var(--dsw-alias-bg-layer-2));
+  --tlv-code-bg:var(--dsw-alias-markdown-code-block,var(--dsw-alias-bg-layer-2,#f6f8fa));
   box-sizing:border-box;flex:none;margin:0 auto;overflow:hidden;
   width:calc(100% - var(--dsh-composer-side-clearance,0px)*2 - var(--dsh-composer-dock-inset,0px)*4);
   max-width:calc(var(--dsh-composer-card-max-width,880px) - var(--dsh-composer-dock-inset,0px)*4);
@@ -2229,7 +2465,16 @@ window.__ModuleLoader__.load({
   backdrop-filter:var(--dsw-menu-backdrop-filter);box-shadow:var(--dsw-elevation-panel,0 0 0 .5px var(--dsw-alias-border-l1));
   color:var(--dsw-alias-label-primary);font-size:13px;animation:tlv-rise .28s cubic-bezier(.2,.8,.2,1);
   --dsh-scrollbar-thumb:var(--dsw-alias-scrollbar-bg-l2);--dsh-scrollbar-thumb-hover:var(--dsw-alias-scrollbar-hover-l2)}
-.tlv-root{position:relative}
+.tlv-root{position:relative;container-type:inline-size}
+.tlv-stage-host{position:relative;min-width:0;height:var(--tlv-h)}
+.tlv-stage-host>.tlv-swap,.tlv-stage-host>.tlv-swap>.tlv-stage{height:100%;min-height:0}
+.tlv-stage-host:has(.tlv-stage.tlv-agent){--tlv-rail-base:138px}
+.tlv-rail-lane{position:absolute;z-index:4;inset:0 auto 0 0;width:var(--tlv-rail,var(--tlv-rail-base,124px));pointer-events:none}
+.tlv-rail-grip{position:absolute;top:0;right:-5px;width:10px;height:100%;cursor:col-resize;touch-action:none;pointer-events:auto;display:grid;place-items:center;outline:none}
+.tlv-rail-grip i{display:block;width:4px;height:36px;border-radius:2px;opacity:0;background:color-mix(in srgb,var(--dsw-alias-label-tertiary) 45%,transparent);transition:opacity .15s ease,height .15s ease,background-color .15s ease}
+.tlv-root:hover .tlv-rail-grip i{opacity:.7}
+.tlv-rail-grip:hover i,.tlv-rail-grip:focus-visible i,.tlv-stage-host[data-rail-active] .tlv-rail-grip i{opacity:1;height:56px;background:var(--tlv-live)}
+.tlv-stage-host[data-rail-active]{user-select:none;-webkit-user-select:none}
 /* Resize grip: the top edge drags the panel taller or shorter. */
 .tlv-grip{position:absolute;z-index:3;left:0;right:0;top:0;height:9px;cursor:ns-resize;touch-action:none;display:grid;place-items:center;outline:none}
 .tlv-grip i{display:block;width:36px;height:4px;border-radius:2px;margin-top:-1px;background:color-mix(in srgb,var(--dsw-alias-label-tertiary) 45%,transparent);
@@ -2240,7 +2485,8 @@ window.__ModuleLoader__.load({
 .tlv-root[data-resizing] .tlv-swap{animation:none}
 .tlv-root *{box-sizing:border-box}
 .tlv-ico{display:block;flex:none}
-body[data-ds-dark-theme] .tlv-root{--tlv-live:#7d95ff}
+body[data-ds-dark-theme] .tlv-root{--tlv-live:#7d95ff;--tlv-code-bg:var(--dsw-alias-markdown-code-block,var(--dsw-alias-bg-layer-2,#0d1117))}
+.tlv-tool-frame[data-surface]{background-color:var(--tlv-code-bg)}
 .tlv-root [data-acc=blue]{--tlv-acc:#4d6bfe}.tlv-root [data-acc=green]{--tlv-acc:#2f9e5b}.tlv-root [data-acc=amber]{--tlv-acc:#c98a12}
 .tlv-root [data-acc=violet]{--tlv-acc:#7c5cd6}.tlv-root [data-acc=teal]{--tlv-acc:#1b98a6}.tlv-root [data-acc=rose]{--tlv-acc:#d1495b}.tlv-root [data-acc=slate]{--tlv-acc:#6b7a90}
 
@@ -2289,6 +2535,9 @@ body[data-ds-dark-theme] .tlv-root{--tlv-live:#7d95ff}
 .tlv-body{padding:0 8px 8px}
 .tlv-swap{animation:tlv-in .22s cubic-bezier(.2,.8,.2,1)}
 .tlv-stage{position:relative;display:flex;flex-direction:column;height:var(--tlv-h);border-radius:10px;overflow:hidden}
+.tlv-tool-frame,.tlv-card{display:grid;grid-template-columns:var(--tlv-rail,124px) minmax(0,1fr)}
+.tlv-tool-main,.tlv-card-main{min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.tlv-card-main{padding:12px 14px;overflow:auto}
 .tlv-panel{background:var(--dsw-alias-bg-layer-2,transparent);box-shadow:inset 0 0 0 .5px var(--dsw-alias-border-l2)}
 
 /* Shared atoms */
@@ -2323,32 +2572,50 @@ body[data-ds-dark-theme] .tlv-root{--tlv-live:#7d95ff}
 .tlv-sec-b.is-clamp{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;font-family:var(--tlv-mono);font-size:11.5px;line-height:17px}
 
 /* Terminal */
-.tlv-term{background:#0d1117;color:#c9d1d9;box-shadow:inset 0 0 0 1px rgba(240,246,252,.08);font-family:var(--tlv-mono)}
-.tlv-term::after{content:"";position:absolute;inset:28px 0 0;pointer-events:none;
-  background:repeating-linear-gradient(to bottom,rgba(255,255,255,.018) 0 1px,transparent 1px 3px),radial-gradient(120% 90% at 50% 0%,rgba(88,166,255,.07),transparent 60%)}
-.tlv-term-bar{display:flex;align-items:center;gap:10px;flex:none;height:28px;padding:0 8px 0 11px;background:linear-gradient(#181d25,#11161d);border-bottom:1px solid rgba(240,246,252,.07);font-size:11px;color:#9aa4b0}
+/* A matching terminal uses the host palette. Override tokens locally only when
+   the user selects the opposite mode; the rest of the conversation is untouched. */
+body[data-ds-dark-theme] .tlv-tool-frame[data-term-theme=light]{
+  --tlv-code-bg:#f6f8fa;--dsw-alias-bg-layer-1:white;--dsw-alias-label-primary:#1f2328;--dsw-alias-label-secondary:#59636e;--dsw-alias-label-tertiary:#616b75;--dsw-alias-label-error:#b42331;
+  --dsw-alias-markdown-code-block-banner:#eef1f4;--dsw-alias-border-l1:#d6dce2;--dsw-alias-state-success-primary:#176739;--tlv-add:#176739;--tlv-del:#b42331;--tlv-live:#415bc0;
+  --shiki-token-function:#0969ad;--shiki-token-keyword:#6942ac;--shiki-token-string:#15577a;--shiki-token-constant:#953800;--shiki-token-parameter:#804b1f;--shiki-token-punctuation:#535e68}
+body:not([data-ds-dark-theme]) .tlv-tool-frame[data-term-theme=dark]{
+  --tlv-code-bg:#181c21;--dsw-alias-bg-layer-1:#20252b;--dsw-alias-label-primary:#e4e9ef;--dsw-alias-label-secondary:#b9c2cb;--dsw-alias-label-tertiary:#99a4af;--dsw-alias-label-error:#ffa29c;
+  --dsw-alias-markdown-code-block-banner:#20252b;--dsw-alias-border-l1:#414951;--dsw-alias-state-success-primary:#83cc9a;--tlv-add:#83cc9a;--tlv-del:#ffa29c;--tlv-live:#a6b6ff;
+  --shiki-token-function:#9cc5fa;--shiki-token-keyword:#c3a7f7;--shiki-token-string:#a4d7dc;--shiki-token-constant:#ffc299;--shiki-token-parameter:#efbf99;--shiki-token-punctuation:#c1c9d0}
+.tlv-tool-frame[data-term-theme=light]{color-scheme:light}
+.tlv-tool-frame[data-term-theme=dark]{color-scheme:dark;background-image:repeating-linear-gradient(to bottom,rgba(255,255,255,.018) 0 1px,transparent 1px 3px)}
+.tlv-term{color:var(--tlv-term-fg);font-family:var(--tlv-mono);
+  --tlv-term-bar:var(--dsw-alias-markdown-code-block-banner,var(--dsw-alias-bg-layer-1));--tlv-term-fg:var(--dsw-alias-label-primary);--tlv-term-muted:var(--dsw-alias-label-secondary);--tlv-term-subtle:var(--dsw-alias-label-tertiary);
+  --tlv-term-error:var(--dsw-alias-label-error,var(--tlv-del));--tlv-term-accent:var(--tlv-live);--tlv-term-command:var(--shiki-token-keyword,var(--tlv-term-fg));--tlv-term-string:var(--shiki-token-string,var(--tlv-term-fg));--tlv-term-variable:var(--shiki-token-constant,var(--tlv-term-fg));--tlv-term-flag:var(--shiki-token-parameter,var(--tlv-term-fg));--tlv-term-operator:var(--shiki-token-punctuation,var(--tlv-term-fg));--tlv-term-prompt:var(--tlv-add);
+  --tlv-term-rule:color-mix(in srgb,var(--tlv-term-fg) 14%,transparent);--tlv-term-ink-share:72%}
+[data-term-theme=dark]>.tlv-term{--tlv-term-ink-share:92%}
+.tlv-term-theme{display:grid;place-items:center;flex:none;width:26px;height:24px;padding:0;border:0;border-radius:5px;background:transparent;color:var(--tlv-term-muted);cursor:pointer}
+.tlv-term-theme:hover{background:color-mix(in srgb,var(--tlv-term-fg) 9%,transparent);color:var(--tlv-term-fg)}
+.tlv-term-theme:focus-visible{outline:2px solid var(--tlv-term-accent);outline-offset:1px}
+.tlv-term-switch{margin-left:auto;padding:2px;gap:2px;background:color-mix(in srgb,var(--tlv-term-fg) 8%,transparent);border-radius:7px}
+.tlv-term-switch button{height:21px;padding:0 6px;display:inline-flex;align-items:center;gap:3px;border:0;border-radius:5px;font-size:10px}
+.tlv-term-switch button[aria-pressed=true]{background:color-mix(in srgb,var(--tlv-term-fg) 12%,var(--tlv-term-bar));color:var(--tlv-term-fg);box-shadow:0 0 0 .5px color-mix(in srgb,var(--tlv-term-fg) 15%,transparent)}
+ .tlv-term-bar{display:flex;align-items:center;gap:10px;flex:none;height:28px;padding:0 8px 0 11px;background:var(--tlv-term-bar);border-bottom:1px solid var(--tlv-term-rule);font-size:11px;color:var(--tlv-term-muted)}
 .tlv-dots{display:inline-flex;gap:6px;flex:none}
 .tlv-dots i{display:block;width:10px;height:10px;border-radius:50%;background:#ff5f57}
 .tlv-dots i:nth-child(2){background:#febc2e}.tlv-dots i:nth-child(3){background:#28c840}
 .tlv-dots.is-soft i{opacity:.8}
 .tlv-term-title{flex:1;min-width:0;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:.02em}
-.tlv-term .tlv-pill{background:rgba(110,118,129,.22);color:#a8b1bc}
-.tlv-term .tlv-pill[data-tone=live]{background:rgba(56,139,253,.2);color:#79c0ff}
-.tlv-term .tlv-pill[data-tone=good]{background:rgba(46,160,67,.22);color:#56d364}
-.tlv-term .tlv-pill[data-tone=bad]{background:rgba(248,81,73,.22);color:#ff7b72}
-.tlv-term-body{flex:1;overflow:auto;padding:8px 13px 10px;font-size:12px;line-height:18px;white-space:pre-wrap;word-break:break-word;scrollbar-color:#30363d transparent}
-.tlv-term-line{min-height:18px}
-.tlv-term .tlv-dim{color:#8b949e}
-.tlv-prompt{color:#7ee787;font-weight:600}
-.sh-cmd{color:#79c0ff;font-weight:600}.sh-str{color:#a5d6ff}.sh-var{color:#ffa657}.sh-flag{color:#d2a8ff}.sh-op{color:#ff7b72}
-.tlv-term-out{color:#c9d1d9;margin-top:2px}
-.tlv-term-out.is-err{color:#ffa198}
-.tlv-term-end{margin-top:4px}
-.tlv-cursor{display:inline-block;width:7px;height:14px;margin-left:1px;vertical-align:-2px;background:#c9d1d9;animation:tlv-blink 1s steps(1) infinite}
-.tlv-term .tlv-spin{color:#79c0ff;vertical-align:-1px}
+.tlv-term .tlv-pill{background:color-mix(in srgb,var(--tlv-term-muted) 16%,transparent);color:var(--tlv-term-muted)}
+.tlv-term .tlv-pill[data-tone=live]{background:color-mix(in srgb,var(--tlv-term-accent) 16%,transparent);color:var(--tlv-term-accent)}
+.tlv-term .tlv-pill[data-tone=good]{background:color-mix(in srgb,var(--dsw-alias-state-success-primary,#1a7f37) 18%,transparent);color:var(--dsw-alias-state-success-primary,#1a7f37)}
+.tlv-term .tlv-pill[data-tone=bad]{background:color-mix(in srgb,var(--tlv-term-error) 18%,transparent);color:var(--tlv-term-error)}
+.tlv-term-body{position:relative;z-index:1;flex:1;overflow:auto;padding:8px 13px 10px;font-size:12px;line-height:18px;white-space:pre-wrap;word-break:break-word;color:var(--tlv-term-fg);scrollbar-color:color-mix(in srgb,var(--tlv-term-muted) 55%,transparent) transparent;scrollbar-width:thin}
+.tlv-term-body::-webkit-scrollbar{width:9px;height:9px}.tlv-term-body::-webkit-scrollbar-track{background:transparent}.tlv-term-body::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--tlv-term-muted) 48%,transparent);border:3px solid transparent;border-radius:9px;background-clip:content-box}.tlv-term-body::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--tlv-term-muted) 72%,transparent);background-clip:content-box}
+.tlv-term-line{min-height:18px}.tlv-term .tlv-dim{color:var(--tlv-term-subtle)}
+.tlv-term .tlv-prompt{--tlv-term-tint:var(--tlv-term-prompt);font-weight:600}
+.tlv-term .sh-cmd{--tlv-term-tint:var(--tlv-term-command);font-weight:600}.tlv-term .sh-str{--tlv-term-tint:var(--tlv-term-string)}.tlv-term .sh-var{--tlv-term-tint:var(--tlv-term-variable)}.tlv-term .sh-flag{--tlv-term-tint:var(--tlv-term-flag)}.tlv-term .sh-op{--tlv-term-tint:var(--tlv-term-operator)}
+.tlv-term :is(.tlv-prompt,.sh-cmd,.sh-str,.sh-var,.sh-flag,.sh-op){color:color-mix(in srgb,var(--tlv-term-tint) var(--tlv-term-ink-share),var(--tlv-term-fg))}
+.tlv-term-out{color:var(--tlv-term-muted);margin-top:2px}.tlv-term-out.is-err{color:var(--tlv-term-error)}
+.tlv-term-end{margin-top:4px}.tlv-cursor{display:inline-block;width:7px;height:14px;margin-left:1px;vertical-align:-2px;background:var(--tlv-term-fg);animation:tlv-blink 1s steps(1) infinite}.tlv-term .tlv-spin{color:var(--tlv-term-accent);vertical-align:-1px}
 
 /* Editor */
-.tlv-ed{background:var(--tlv-code-bg);box-shadow:inset 0 0 0 .5px var(--dsw-alias-border-l2)}
+.tlv-ed.tlv-diff{background:var(--tlv-code-bg);box-shadow:inset 0 0 0 .5px var(--dsw-alias-border-l2)}
 .tlv-ed-tabs{display:flex;align-items:stretch;flex:none;height:30px;background:color-mix(in srgb,var(--dsw-alias-label-primary) 5%,transparent);border-bottom:.5px solid var(--dsw-alias-border-l1)}
 .tlv-ed-tab{position:relative;display:flex;align-items:center;gap:7px;max-width:60%;padding:0 14px 0 12px;background:var(--tlv-code-bg);border-right:.5px solid var(--dsw-alias-border-l1);font-size:12px}
 .tlv-ed-tab::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:var(--tlv-live)}
@@ -2378,8 +2645,18 @@ body[data-ds-dark-theme] .tlv-root{--tlv-live:#7d95ff}
 .tk-n{color:var(--shiki-token-constant)}.tk-f{color:var(--shiki-token-function)}.tk-p{color:var(--shiki-token-punctuation)}.tk-l{color:var(--shiki-token-link)}
 
 /* Diff */
-.tlv-diff-head{display:flex;align-items:center;gap:8px;flex:none;height:34px;padding:0 6px 0 12px;border-bottom:.5px solid var(--dsw-alias-border-l1);font-size:12px;
+.tlv-diff{container:tlv-diff / inline-size}
+.tlv-diff-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;flex:none;min-height:34px;padding:2px 6px 2px 12px;border-bottom:.5px solid var(--dsw-alias-border-l1);font-size:12px;
   background:color-mix(in srgb,var(--dsw-alias-label-primary) 4%,transparent)}
+.tlv-diff-meta{display:flex;align-items:center;gap:6px;min-width:0;overflow:auto;scrollbar-width:thin}
+.tlv-diff-meta .tlv-ed-name{flex:0 1 auto;min-width:min(8ch,65%)}
+@container tlv-diff (max-width:440px){
+  .tlv-diff-head{align-items:start;gap:4px;padding:4px}
+  .tlv-diff-meta{flex-wrap:wrap;row-gap:2px}
+  .tlv-diff-meta .tlv-ed-name{flex:1 1 calc(100% - 24px)}
+  .tlv-diff-meta .tlv-ed-crumb-inline,.tlv-diff-meta .tlv-stat-bar{display:none}
+  .tlv-diff-head .tlv-seg button{padding-inline:6px}
+}
 .tlv-ed-crumb-inline{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--tlv-mono);font-size:11px;color:var(--dsw-alias-label-tertiary)}
 .tlv-stat{display:inline-flex;align-items:center;gap:6px;flex:none;font-family:var(--tlv-mono);font-size:11.5px;font-weight:600}
 .tlv-stat-add{color:var(--tlv-add)}.tlv-stat-del{color:var(--tlv-del)}
@@ -2391,7 +2668,7 @@ body[data-ds-dark-theme] .tlv-root{--tlv-live:#7d95ff}
 .tlv-seg{display:inline-flex;flex:none;gap:2px;padding:2px;border-radius:8px;background:color-mix(in srgb,var(--dsw-alias-label-primary) 7%,transparent)}
 .tlv-seg button{height:22px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:11.5px;cursor:pointer;transition:background-color .15s,color .15s}
 .tlv-seg button:hover{color:var(--dsw-alias-label-primary)}
-.tlv-seg button[aria-pressed=true]{background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary);font-weight:500;box-shadow:0 0 0 .5px var(--dsw-alias-border-l2),0 1px 2px rgba(0,0,0,.08)}
+.tlv-seg button[aria-pressed=true]{background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary);font-weight:500;box-shadow:0 0 0 .5px var(--dsw-alias-border-l2),0 1px 2px rgba(0,0,0,.08);animation:tlv-jelly .34s cubic-bezier(.22,1,.36,1)}
 .tlv-diff-note{display:flex;align-items:center;gap:6px;flex:none;padding:4px 12px;font-size:11.5px;color:var(--tlv-live);background:color-mix(in srgb,var(--tlv-live) 7%,transparent)}
 .tlv-diff-body{flex:1;overflow:auto;padding:4px 0 6px;font-family:var(--tlv-mono);font-size:12px;line-height:19px;color:var(--shiki-foreground,var(--dsw-alias-label-primary))}
 .tlv-dr{display:grid;grid-template-columns:38px 38px 20px minmax(max-content,1fr);min-width:100%;width:max-content}
@@ -2406,14 +2683,15 @@ body[data-ds-dark-theme] .tlv-root{--tlv-live:#7d95ff}
 .tlv-chg-del{background:color-mix(in srgb,var(--tlv-del) 30%,transparent);border-radius:2px;text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--tlv-del) 55%,transparent)}
 .tlv-dgap{margin:3px 0;padding:1px 12px;background:color-mix(in srgb,var(--tlv-live) 7%,transparent);color:var(--dsw-alias-label-tertiary);font-size:11px;white-space:pre}
 .tlv-dgap[data-file]{margin-top:6px;padding:3px 12px;font-weight:600;color:var(--dsw-alias-label-secondary);background:color-mix(in srgb,var(--dsw-alias-label-primary) 6%,transparent)}
-.tlv-split-row{display:grid;grid-template-columns:1fr 1fr}
-.tlv-split-row>.tlv-sr+.tlv-sr{border-left:.5px solid var(--dsw-alias-border-l2)}
-.tlv-sr{display:grid;grid-template-columns:38px minmax(0,1fr);min-width:0}
-.tlv-sr .tlv-dr-tx{white-space:pre-wrap;word-break:break-all;padding-left:6px}
-.tlv-sr[data-t=void]{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--dsw-alias-label-tertiary) 9%,transparent) 0 4px,transparent 4px 8px)}
+.tlv-split-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+.tlv-split-row>:nth-child(2){border-left:.5px solid var(--dsw-alias-border-l2)}
+.tlv-split-lines{min-width:0}
+.tlv-sr{display:grid;grid-template-columns:min(38px,24%) minmax(0,1fr);min-width:0;min-height:1lh;align-items:stretch}
+.tlv-sr .tlv-dr-tx{white-space:pre-wrap;overflow-wrap:anywhere;padding-inline:4px}
+.tlv-sr[data-t=void]{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--dsw-alias-label-tertiary) 16%,transparent) 0 4px,transparent 4px 8px)}
 
 /* Context injection */
-.tlv-ctx{display:grid;grid-template-columns:124px minmax(0,1fr);--tlv-ctx:#1b98a6;
+.tlv-ctx{display:grid;grid-template-columns:var(--tlv-rail,124px) minmax(0,1fr);--tlv-ctx:#1b98a6;
   background:radial-gradient(130% 160% at 0% 50%,color-mix(in srgb,var(--tlv-ctx) 12%,transparent),transparent 58%),var(--dsw-alias-bg-layer-2,transparent);
   box-shadow:inset 0 0 0 .5px var(--dsw-alias-border-l2)}
 body[data-ds-dark-theme] .tlv-ctx{--tlv-ctx:#3cc4d2}
@@ -2457,7 +2735,7 @@ body[data-ds-dark-theme] .tlv-ctx{--tlv-ctx:#3cc4d2}
 .tlv-ctx-more{font-size:11px;color:var(--dsw-alias-label-tertiary)}
 
 /* Think */
-.tlv-think{display:grid;grid-template-columns:124px minmax(0,1fr);
+.tlv-think{display:grid;grid-template-columns:var(--tlv-rail,124px) minmax(0,1fr);
   background:radial-gradient(130% 160% at 0% 50%,color-mix(in srgb,var(--tlv-live) 13%,transparent),transparent 58%),var(--dsw-alias-bg-layer-2,transparent);
   box-shadow:inset 0 0 0 .5px var(--dsw-alias-border-l2)}
 .tlv-think-art{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-right:.5px solid var(--dsw-alias-border-l1)}
@@ -2522,9 +2800,11 @@ body[data-ds-dark-theme] .tlv-ctx{--tlv-ctx:#3cc4d2}
 .tlv-doc{padding-top:6px;font-size:12.5px;line-height:20px;white-space:pre-wrap;word-break:break-word;color:var(--dsw-alias-label-secondary)}
 
 /* Agent */
-.tlv-agent{display:grid;grid-template-columns:138px minmax(0,1fr);
+.tlv-agent{display:grid;grid-template-columns:var(--tlv-rail,138px) minmax(0,1fr);
   background:radial-gradient(120% 150% at 0% 50%,color-mix(in srgb,#7c5cd6 12%,transparent),transparent 55%),var(--dsw-alias-bg-layer-2,transparent)}
-.tlv-agent-side{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-right:.5px solid var(--dsw-alias-border-l1);padding:8px}
+.tlv-agent-side{min-width:0;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:6px;border-right:.5px solid var(--dsw-alias-border-l1);padding:8px}
+.tlv-agent-side .tlv-pill{max-width:100%;height:auto;min-height:20px;white-space:normal;flex-wrap:wrap;justify-content:center;overflow-wrap:anywhere}
+.tlv-agent-main .tlv-thread-h{text-transform:none;overflow-wrap:anywhere}
 .tlv-agent-glyph{overflow:visible}
 .tlv-ag-core{fill:url(#tlvAgCore);filter:drop-shadow(0 3px 6px rgba(76,51,168,.35))}
 .tlv-ag-track{fill:none;stroke:color-mix(in srgb,#7c5cd6 30%,transparent);stroke-width:1;stroke-dasharray:2 3}
@@ -2559,9 +2839,8 @@ body[data-ds-dark-theme] .tlv-ctx{--tlv-ctx:#3cc4d2}
 .tlv-msg.is-out{box-shadow:0 0 0 .5px color-mix(in srgb,#7c5cd6 35%,transparent);background:color-mix(in srgb,#7c5cd6 6%,var(--dsw-alias-bg-layer-1,transparent))}
 .tlv-msg.is-in{box-shadow:0 0 0 .5px color-mix(in srgb,var(--tlv-add) 35%,transparent)}
 .tlv-msg.is-err{color:var(--tlv-del);box-shadow:0 0 0 .5px color-mix(in srgb,var(--tlv-del) 45%,transparent)}
-.tlv-msg-b{max-height:max(104px,calc(var(--tlv-h) - 92px));overflow:hidden}
-.tlv-msg.is-cut .tlv-msg-b{-webkit-mask-image:linear-gradient(to bottom,#000 62%,transparent);mask-image:linear-gradient(to bottom,#000 62%,transparent)}
-.tlv-msg-more{position:absolute;right:6px;bottom:5px;padding:1px 7px;border-radius:9px;font-size:10.5px;line-height:15px;
+.tlv-msg-b{overflow-wrap:anywhere}
+.tlv-msg-more{display:inline-block;margin-top:4px;padding:1px 7px;border-radius:9px;font-size:10.5px;line-height:15px;
   background:color-mix(in srgb,var(--dsw-alias-label-primary) 12%,var(--dsw-alias-bg-layer-1,#fff));color:var(--dsw-alias-label-secondary);
   box-shadow:0 0 0 .5px var(--dsw-alias-border-l2)}
 @keyframes tlv-agpulse{0%{opacity:.55;transform:scale(.9)}100%{opacity:0;transform:scale(2.1)}}
@@ -2584,7 +2863,7 @@ body[data-ds-dark-theme] .tlv-ctx{--tlv-ctx:#3cc4d2}
 /* Questions & files */
 .tlv-q-head{display:flex;align-items:center;gap:8px;flex:none;height:38px;padding:0 10px 0 14px;border-bottom:.5px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary)}
 .tlv-q-title{font-weight:600;font-size:13px;color:var(--dsw-alias-label-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tlv-file-grid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;padding:10px 12px;align-content:start}
+.tlv-file-grid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(210px,100%),1fr));gap:8px;padding:10px 12px;align-content:start}
 .tlv-file{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;background:var(--dsw-alias-bg-layer-1,transparent);box-shadow:0 0 0 .5px var(--dsw-alias-border-l2)}
 .tlv-file-badge{flex:none;display:grid;place-items:center;width:34px;height:40px;border-radius:5px 9px 5px 5px;color:#fff;font-size:9px;font-weight:700;letter-spacing:.04em}
 .tlv-file-meta{min-width:0}
@@ -2605,7 +2884,7 @@ body[data-ds-dark-theme] .tlv-ctx{--tlv-ctx:#3cc4d2}
 .tlv-photo-tag{position:absolute;left:6px;top:6px;padding:1px 6px;border-radius:4px;background:#d1495b;color:#fff;font-family:var(--tlv-mono);font-size:10px;font-weight:700;letter-spacing:.06em}
 .tlv-photo-hint{position:absolute;right:6px;bottom:6px;padding:2px 7px;border-radius:4px;background:rgba(0,0,0,.55);color:#fff;font-size:10.5px;opacity:0;transition:opacity .2s}
 .tlv-photo.has-img:hover .tlv-photo-hint{opacity:1}
-.tlv-image-meta{display:flex;flex-direction:column;justify-content:center;gap:7px;min-width:0;min-height:0;padding:8px 12px}
+.tlv-image-meta{display:flex;flex-direction:column;justify-content:safe center;overflow:auto;gap:7px;min-width:0;min-height:0;padding:8px 12px}
 .tlv-image-title{display:flex;align-items:center;gap:9px;min-width:0}
 .tlv-image-id{flex:1;min-width:0}
 .tlv-file-badge.is-sm{width:26px;height:30px;font-size:8.5px}
@@ -2636,11 +2915,55 @@ body[data-ds-dark-theme] .tlv-ctx{--tlv-ctx:#3cc4d2}
 @media (prefers-reduced-motion:reduce){.tlv-zoom-layer,.tlv-zoom{animation:none}}
 
 /* Inspector card */
-.tlv-card{padding:12px 14px 0}
+.tlv-card-side .tlv-pill{max-width:100%;height:auto;min-height:20px;padding:3px 5px;justify-content:center;flex-wrap:wrap;white-space:normal;overflow-wrap:anywhere}
+.tlv-card-side{min-width:0;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px 8px;text-align:center;background:transparent;
+  border-right:.5px solid var(--dsw-alias-border-l1)}
+.tlv-card-side .tlv-think-label{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tlv-card-top{display:flex;align-items:center;gap:12px;flex:none}
+@container (max-width:540px){
+  .tlv-tool-frame,.tlv-card,.tlv-think,.tlv-ctx,.tlv-agent{grid-template-columns:minmax(0,1fr)}
+  .tlv-card-side,.tlv-think-art,.tlv-agent-side,.tlv-rail-lane{display:none}
+}
 .tlv-tile{position:relative;flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:11px;color:var(--tlv-acc);
   background:linear-gradient(145deg,color-mix(in srgb,var(--tlv-acc) 22%,transparent),color-mix(in srgb,var(--tlv-acc) 8%,transparent));box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--tlv-acc) 35%,transparent)}
 .tlv-tile.is-live::after{content:"";position:absolute;inset:-3px;border-radius:13px;border:1.5px solid var(--tlv-acc);opacity:0;animation:tlv-ping 1.6s cubic-bezier(.2,.6,.3,1) infinite}
+
+.tlv-card-side[data-rail]{--rail-hue:var(--tlv-acc);--rail-ink:color-mix(in srgb,var(--rail-hue) 76%,var(--dsw-alias-label-primary,#18222c));
+  --rail-art-size:clamp(48px,calc(var(--tlv-h) - 76px),76px);background:transparent;justify-content:safe center}
+body[data-ds-dark-theme] .tlv-card-side[data-rail]{--rail-ink:color-mix(in srgb,var(--rail-hue) 54%,var(--dsw-alias-label-primary,#eef1f4))}
+.tlv-card-side[data-rail=terminal],.tlv-card-side[data-rail=todo]{--rail-hue:#288467}
+.tlv-card-side[data-rail=read],.tlv-card-side[data-rail=image]{--rail-hue:#197d86}
+.tlv-card-side[data-rail=diff]{--rail-hue:#b77b16}
+.tlv-card-side[data-rail=search]{--rail-hue:#8257a6}
+.tlv-card-side[data-rail=write],.tlv-card-side[data-rail=globe]{--rail-hue:#356ea7}
+.tlv-card-side[data-rail] .tlv-tile{width:min(100%,var(--rail-art-size));height:auto;aspect-ratio:1;border-radius:24%;color:var(--rail-ink);background:color-mix(in srgb,var(--rail-hue) 7%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rail-ink) 20%,transparent)}
+.tlv-card-side[data-rail] .tlv-tile > svg{width:84%;height:84%}
+.tlv-card-side[data-rail] .tlv-tile > svg path{vector-effect:non-scaling-stroke;stroke-width:2.2px}
+.tlv-card-side[data-rail=terminal] .tlv-tile.is-live::after{inset:14%;border-radius:inherit}
+.tlv-card-side[data-rail]:not([data-rail=terminal]) .tlv-tile.is-live::after{content:none}
+@media (prefers-reduced-motion:no-preference){
+  /* A single quiet beat per icon; the status text and layout never move. */
+  .tlv-card-side[data-rail] .tlv-tile:not(.is-live) .tlv-ico{animation:tlv-rail-land .32s ease-out both}
+  .tlv-card-side:where([data-rail]:not([data-rail=terminal])) .tlv-tile.is-live .tlv-ico{animation:tlv-rail-beat 2.4s ease-in-out infinite}
+  .tlv-card-side:is([data-rail=read],[data-rail=write],[data-rail=todo],[data-rail=globe]) .tlv-tile.is-live .tlv-ico{animation:none}
+  .tlv-card-side[data-rail=read] .is-live path:last-child{animation:tlv-rail-look 2.2s ease-in-out infinite}
+  .tlv-card-side[data-rail=write] .is-live path:last-child{animation:tlv-rail-pen 1.8s ease-in-out infinite}
+  .tlv-card-side[data-rail=todo] .is-live path:nth-child(odd){animation:tlv-rail-check 2.2s ease-in-out infinite}
+  .tlv-card-side[data-rail=todo] .is-live path:nth-child(3){animation-delay:.25s}
+  .tlv-card-side[data-rail=globe] .is-live path:nth-child(n+3){transform-origin:8px 8px;animation:tlv-rail-meridian 2.8s ease-in-out infinite}
+  .tlv-card-side[data-rail=diff] .tlv-tile.is-live .tlv-ico{animation:none}
+  .tlv-card-side[data-rail=diff] .is-live path{animation:tlv-diff-mark 1.6s ease-in-out infinite alternate}
+  .tlv-card-side[data-rail=diff] .is-live path:nth-child(n+3){animation-direction:alternate-reverse}
+  .tlv-card-side[data-rail=search] .tlv-tile.is-live .tlv-ico{animation:tlv-rail-search 2.4s ease-in-out infinite}
+}
+@keyframes tlv-diff-mark{0%,15%{opacity:.4;transform:translateY(1px)}85%,100%{opacity:1;transform:none}}
+@keyframes tlv-rail-look{0%,75%,100%{transform:translateX(0)}25%{transform:translateX(-1.6px)}50%{transform:translateX(1.6px)}}
+@keyframes tlv-rail-pen{0%,70%,100%{transform:none}25%{transform:translate(-1.2px,1px)}48%{transform:translate(1px,-1.4px)}}
+@keyframes tlv-rail-check{0%,20%{opacity:.42;transform:translateX(-.8px)}55%,100%{opacity:1;transform:none}}
+@keyframes tlv-rail-meridian{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.48)}}
+@keyframes tlv-rail-search{0%,75%,100%{transform:none}25%{transform:translate(2px,-1.5px)}50%{transform:translate(-1px,1.5px)}}
+@keyframes tlv-rail-beat{0%,70%,100%{transform:none;opacity:1}35%{transform:translateY(-1.5px);opacity:.75}}
+@keyframes tlv-rail-land{from{transform:translateY(-2px);opacity:.65}to{transform:none;opacity:1}}
 .tlv-card-id{flex:1;min-width:0}
 .tlv-card-kicker{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--tlv-acc)}
 .tlv-card-tool{font-family:var(--tlv-mono);font-weight:400;letter-spacing:0;color:var(--dsw-alias-label-tertiary)}
@@ -2649,9 +2972,9 @@ body[data-ds-dark-theme] .tlv-ctx{--tlv-ctx:#3cc4d2}
 .tlv-kchip{display:inline-flex;align-items:center;gap:5px;max-width:260px;height:21px;padding:0 8px;border-radius:6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
   background:var(--dsw-alias-bg-layer-1,transparent);box-shadow:0 0 0 .5px var(--dsw-alias-border-l2);font-family:var(--tlv-mono);font-size:11px;color:var(--dsw-alias-label-primary)}
 .tlv-kchip b{font-weight:400;color:var(--dsw-alias-label-tertiary)}
-.tlv-card-body{flex:1;min-height:0;overflow:auto;margin-top:10px;padding:8px 0 12px;border-top:.5px solid var(--dsw-alias-border-l1)}
+.tlv-card-body{flex:0 0 auto;min-height:0;margin-top:10px;border-top:.5px solid var(--dsw-alias-border-l1);padding-top:8px}
 
-@keyframes tlv-rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes tlv-jelly{0%{transform:scale(.96)}55%{transform:scale(1.04)}100%{transform:scale(1)}}
 @keyframes tlv-sweep{0%{transform:translateX(-120%) rotate(18deg)}60%,100%{transform:translateX(320%) rotate(18deg)}}
 @keyframes tlv-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @keyframes tlv-ping{0%{opacity:.7;transform:scale(.6)}100%{opacity:0;transform:scale(1.6)}}
@@ -2666,7 +2989,15 @@ body[data-ds-dark-theme] .tlv-ctx{--tlv-ctx:#3cc4d2}
 @keyframes tlv-write{0%,100%{transform:translate(0,0) rotate(0)}50%{transform:translate(3px,1px) rotate(-6deg)}}
 @media (prefers-reduced-motion:reduce){.tlv-root,.tlv-root *,.tlv-root *::before,.tlv-root *::after{animation-duration:0s!important;animation-iteration-count:1!important;transition:none!important}}
 @media (forced-colors:active){.tlv-shimmer{background:none;color:CanvasText}}
-@media (max-width:640px){.tlv-root{--tlv-h:176px}.tlv-track{display:none}.tlv-think,.tlv-agent{grid-template-columns:88px minmax(0,1fr)}.tlv-image{grid-template-columns:1fr}.tlv-image .tlv-photo{display:none}}
+@media (max-width:640px){.tlv-track{display:none}}
+@container (max-width:640px){
+   .tlv-card-side{padding:4px;gap:3px;justify-content:safe center}
+   .tlv-tool-main.tlv-image{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(88px,calc(var(--tlv-h) * .65)) auto;overflow:auto}
+   .tlv-image .tlv-photo{margin:6px 8px 2px}
+   .tlv-image .tlv-image-meta{overflow:visible}
+   .tlv-ed-status{overflow-x:auto;white-space:nowrap}
+   .tlv-sbar .tlv-chip{max-width:22%}
+ }
 `;
 
     // ==================================================================
@@ -2712,7 +3043,7 @@ body[data-ds-dark-theme] .tlv-ctx{--tlv-ctx:#3cc4d2}
     }
 
     if (typeof window !== 'undefined' && window.__TLV_TEST__) {
-      window.__TLV_TEST__.api = { buildModel, diffLines, hunkify, markPairs, splitRows, parsePatch, familyOf, describe, parseLinks, makeT, statusOf, shellExit, langOf, headLines, tailLines, clipText, parseReadResult, fmtDur, ICONS, LiveDock, CSS };
+      window.__TLV_TEST__.api = { buildModel, diffLines, hunkify, markPairs, splitRows, parsePatch, familyOf, describe, parseLinks, makeT, statusOf, shellExit, langOf, headLines, tailLines, clipText, parseReadResult, fmtDur, ICONS, normalizeTermTheme, LiveDock, Stage, CSS };
     }
 
     return {

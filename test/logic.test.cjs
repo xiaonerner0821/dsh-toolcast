@@ -90,7 +90,21 @@ eq([tl.lines.length, tl.lines[59], tl.more], [60, 'line 5000', 4940], 'tailLines
 eq(api.tailLines('a\nb', 60).more, 0, 'tailLines small');
 const readText = '<path>x</path>\n' + Array.from({ length: 2000 }, (_, i) => `${i + 1}: code ${i}`).join('\n') + '\n\n(Showing lines 1-2000 of 9000. Use offset=2001 to continue.)';
 const pr = api.parseReadResult(readText);
-eq([pr.rows.length, pr.total, pr.lastShown], [60, 9000, 2000], 'parseReadResult bounded');
+eq([pr.rows.length, pr.total, pr.returnedCount, pr.start, pr.end], [60, 9000, 2000, 1, 2000], 'parseReadResult bounded with file total and returned range');
+const shortRead = api.parseReadResult('1: only line\n(End of file - total 1 lines)');
+eq([shortRead.rows.length, shortRead.total, shortRead.returnedCount, shortRead.start, shortRead.end], [1, 1, 1, 1, 1], 'single-line EOF trailer');
+const emptyRead = api.parseReadResult('');
+eq([emptyRead.rows.length, emptyRead.total, emptyRead.returnedCount, emptyRead.start, emptyRead.end], [0, null, null, 0, 0], 'empty response has no invented counts');
+const zero = api.parseReadResult('(End of file - total 0 lines)');
+eq([zero.returnedCount, zero.total], [0, 0], 'known empty file differs from missing metadata');
+const noTrailer60 = api.parseReadResult(Array.from({ length: 60 }, (_, i) => `${i + 1}: line`).join('\n'));
+eq([noTrailer60.rows.length, noTrailer60.total, noTrailer60.returnedCount, noTrailer60.start, noTrailer60.end], [60, null, null, 1, 60], '60-line preview without trailer is not a file total');
+const offsetLines = Array.from({ length: 23 }, (_, i) => `${51 + i}: line`).join('\n');
+for (const tail of ['(Showing lines 51-73 of 73.)', '(End of file - total 73 lines)']) {
+  const text = '<content>\n' + offsetLines + '\n\n' + tail + '\n</content>';
+  const offsetRead = api.parseReadResult(text);
+  eq([offsetRead.rows.length, offsetRead.total, offsetRead.returnedCount, offsetRead.start, offsetRead.end], [23, 73, 23, 51, 73], 'offset range separates returned count from file total: ' + tail);
+}
 eq(api.clipText(big).length < 4100, true, 'clipText bounded');
 // Durations never read as 5m60s or 59.6s at the boundary.
 eq([api.fmtDur(400), api.fmtDur(9990), api.fmtDur(58900), api.fmtDur(359499)], ['0.4s', '10s', '59s', '5m59s'], 'fmtDur seconds');
@@ -149,5 +163,121 @@ m = api.buildModel(chatOf([huge]), 40001);
 eq([m.live.entries[0].lines.length <= 32, m.live.entries[0].lines.every((l) => l.length <= 201)], [true, true], 'unknown context stays bounded');
 const d = api.describe(m.live, api.makeT('zh#1'));
 eq([d.title, d.icon], ['上下文注入', 'inject'], 'context header');
+// 11. a fresh follow-up never flashes the previous turn's panel
+const prev = result('p9', 'pwsh', { command: 'dir' }, 5000, 5100, 'ok\n[exit code: 0]');
+const userNode = (seq, turn) => ({ key: 'u' + seq, kind: 'user', data: { kind: 'user', messageId: 'm' + seq, seq, time: 9000 + seq, content: [{ type: 'text', text: 'next' }] }, location: turn === undefined ? undefined : loc(turn) });
+m = api.buildModel(chatOf([toolNode(prev, 3), userNode(20)], undefined, [3]), 9500);
+eq([m.live.type, m.history.length], ['waiting', 0], 'a just-sent follow-up stages waiting, not the previous turn');
+const prompt = { key: 'sp1', kind: 'system-prompt', data: { visibility: 'hidden' }, location: undefined };
+m = api.buildModel(chatOf([toolNode(prev, 3), userNode(20), prompt], undefined, [3]), 9500);
+eq([m.live.type, m.history.length], ['waiting', 0], 'hidden prompt nodes after the message keep waiting');
+const steering = { key: 'u21', kind: 'steering', data: { kind: 'steering', seq: 21, time: 9600, content: [] }, location: loc(4) };
+m = api.buildModel(chatOf([toolNode(prev, 3), userNode(20), steering], undefined, [3]), 9600);
+eq([m.live.type, m.history.length], ['waiting', 0], 'a steer with nothing after it waits too');
+const newCtx = ctx(22, 9700, { kind: 'agent-instructions', form: 'instructions', changes: [{ action: 'set', path: 'B.md' }] }, [], 4);
+m = api.buildModel(chatOf([toolNode(prev, 3), userNode(20), newCtx], undefined, [3, 4]), 9800);
+eq([m.live.type, m.live.entries[0].kind], ['context', 'instructions'], "the new turn's first panel shows as soon as it exists");
+const firstRun = call('n1', 'read', { file_path: 'x' }, 9700);
+m = api.buildModel(chatOf([toolNode(prev, 3), userNode(20), toolNode(firstRun, 4)], { runningCalls: [firstRun] }, [3, 4]), 9800);
+eq(m.live.id, 'call:n1', 'a running call of the new turn stages at once');
+m = api.buildModel(chatOf([toolNode(prev, 3)], undefined, [3]), 9500);
+eq(m.live.id, 'call:p9', 'without a new message the last panel still stays');
+// The timeline can lag behind the nodes: adopt the turn the newest node names.
+m = api.buildModel(chatOf([toolNode(prev, 3), ctx(30, 9600, { kind: 'skill-catalog', form: 'catalog', entries: [{ name: 'a', description: 'x' }] }, [], 4)], undefined, [3]), 9700);
+eq([m.live.type, m.live.entries && m.live.entries[0].kind, m.history.length], ['context', 'catalog', 1], 'nodes of an unlisted turn become the current turn');
+m = api.buildModel(chatOf([toolNode(prev, 3), userNode(31, 4)], undefined, [3]), 9700);
+eq([m.live.type, m.history.length], ['waiting', 0], 'a message that already names the new turn also waits');
+// 12. Messages are durable input, not the wait tool's result or a child transcript.
+const letter = (seq, peer, body, turn = 3) => ctx(seq, 1000 + seq, { kind: 'agent-message', form: 'relay', senderSessionId: 'session-' + seq },
+  [{ type: 'text', text: `Agent ${peer} sent a message: ` }, { type: 'text', text: body }], turn);
+const one = letter(61, 'review', 'First line\nsecond line');
+const two = letter(62, 'nested/qa', '<b>not markup</b>');
+const wait = call('wait', 'wait_agent', { timeout_ms: 30000 }, 1040);
+const doneWait = result('wait', 'wait_agent', {}, 1040, 1061, '{"timedOut":false}');
+const snapshot = (...nodes) => api.buildModel(chatOf(nodes), 1090);
+m = snapshot(ctxNode, one, two);
+eq([m.live.id, m.live.from, m.live.text], ['relay:62', 'nested/qa', '<b>not markup</b>'], 'latest incoming body, author and route retained');
+eq(m.history.map(x => x.id), ['settled:99', 'relay:61', 'relay:62'], 'both letters and runtime notice can be revisited');
+m = snapshot(toolNode(wait, 3), one, two);
+eq([m.live.id, m.live.messages.map(x => x.text)], ['call:wait', ['First line\nsecond line', '<b>not markup</b>']], 'active wait shows actual recent arrivals');
+m = snapshot(toolNode(doneWait, 3), one, two);
+eq(m.history.find(x => x.id === 'call:wait').messages.map(x => x.id), ['relay:61'], 'past wait excludes messages from its future');
+eq(snapshot(letter(61, 'old', 'old body', 2), toolNode(wait, 3)).live.messages.length, 0, 'wait does not pull mail from previous turn');
+eq(snapshot(ctx(63, 1063, { kind: 'session-relay', form: 'relay' }, [{ type: 'text', text: 'other relay' }])).live.type, 'context', 'non-agent relay remains context');
+const noText = ctx(64, 1064, { kind: 'agent-message', senderSessionId: 'session-64' }, [{ type: 'image', data: 'not rendered' }]);
+eq([snapshot(noText).live.from, snapshot(noText).live.text], ['session-64', ''], 'no invented text or agent identity');
+const send = result('send', 'send_message', { agent: 'review', message: 'Please verify the fix' }, 1, 2, 'message delivered to agent review');
+function stageText(item, language = 'zh') {
+  const textOf = n => n == null || typeof n === 'boolean' ? '' : Array.isArray(n) ? n.map(textOf).join(' ') : typeof n !== 'object' ? String(n) :
+    typeof n.type === 'function' ? textOf(n.type({ ...n.props, children: n.children })) : textOf(n.children);
+  return textOf(api.Stage({ item, t: api.makeT(language) }));
+}
+const outbound = stageText(snapshot(toolNode(send, 3)).live);
+eq(['发给 @review', 'Please verify the fix', '投递回执'].every(v => outbound.includes(v)), true, 'outgoing message distinct from delivery receipt');
+eq(stageText(snapshot(two).live).includes('来自 @nested/qa'), true, 'relay opens incoming message view');
+eq(stageText(snapshot(ctxNode).live).includes('完成通知'), true, 'runtime notice is not attributed to child');
+eq(stageText(snapshot(toolNode(doneWait, 3)).live).includes('有新输入待处理'), true, 'pending input does not imply a reply');
+eq(stageText(snapshot(toolNode(result('w2', 'wait_agent', {}, 3, 4, '{"timedOut":true}'), 3)).live, 'en').includes('Wait timed out'), true, 'timeout is a wait result');
+eq(stageText(snapshot(toolNode(result('w3', 'wait_agent', {}, 3, 4, 'error detail', { isError: true }), 3)).live).includes('error detail'), true, 'failed wait keeps tool error');
+// Only tool-side tiles opt into the new motion/palette, never the existing art.
+function railOf(item) {
+  let n = api.Stage({ item, t, mode: 'unified', setMode: () => {} });
+  const unwrap = x => typeof x?.type === 'function' ? unwrap(x.type({ ...x.props, children: x.children })) : x;
+  n = unwrap(n);
+  const side = unwrap(n.children[0]);
+  return { rail: side.props['data-rail'], live: !!side.children[0]?.props?.className?.includes('is-live') };
+}
+for (const [name, icon] of [['read', 'read'], ['grep', 'search'], ['write', 'write'], ['skill', 'book'], ['todo_write', 'todo'], ['get_goal', 'goal'], ['edit', 'diff'], ['apply_patch', 'diff'], ['pwsh', 'terminal']]) {
+  const open = call('rail', name, {}, 10);
+  const done = result('rail', name, {}, 10, 20, 'ok');
+  eq([open, done].map(block => railOf({ type: 'tool', block })), [{ rail: icon, live: true }, { rail: icon, live: false }], `${name}: rail switches from live to settled`);
+}
+const protectedItems = [{ type: 'think', text: 'Review', running: true }, snapshot(one).live, snapshot(instr).live, snapshot(ctxNode).live];
+eq(protectedItems.every(item => railOf(item).rail === undefined), true, 'thinking, incoming, context and completion keep their original rails');
+eq(api.normalizeTermTheme('light', true), 'light', 'saved light wins on a dark host');
+eq(api.normalizeTermTheme('dark', false), 'dark', 'saved dark wins on a light host');
+eq([null, 'auto', 'invalid'].map(v => api.normalizeTermTheme(v, true)), ['dark', 'dark', 'dark'], 'legacy or unset preference on a dark host');
+eq(api.normalizeTermTheme(null, false), 'light', 'first visit on a light host');
+eq([t('termTheme.light'), t('termTheme.dark')], ['浅色', '深色'], 'terminal mode buttons use short Chinese labels');
+// Inspect the actual Dock wrapper, not a standalone tool view: special stages
+// need the same single divider even though they do not render ToolRail.
+function hostParts(chat) {
+  const dock = api.LiveDock({ useConversation: pick => pick({ views: new Map([['chat', chat]]) }), useSession: pick => pick({ running: true }) });
+  const parts = { grips: 0, stage: null };
+  function visit(node) {
+    if (Array.isArray(node)) { node.forEach(visit); return; }
+    if (!node || typeof node !== 'object') return;
+    if (node.props?.role === 'separator' && node.props['aria-orientation'] === 'vertical') parts.grips++;
+    if (node.type === api.Stage) parts.stage = node.props.item.type;
+    if (typeof node.type === 'function' && !node.type.prototype?.render) visit(node.type({ ...node.props, children: node.children }));
+    else visit(node.children);
+  }
+  visit(dock);
+  return parts;
+}
+for (const [kind, chat] of [ ['waiting', chatOf([])], ['tool', chatOf([toolNode(cmd, 3)])],
+  ['context', chatOf([instr])], ['relay', chatOf([one])], ['agent-settled', chatOf([ctxNode])],
+  ...[['think','reasoning'],['reply','text']].map(([kind, block]) => [kind, chatOf([], { partial: { turn:3, step:1, blocks:[{kind:block,text:'abcd'}] } })]) ]) {
+  eq(hostParts(chat), {grips:1, stage:kind}, `one shared dock divider on ${kind}`);
+}
+eq(hostParts(chatOf([toolNode(q, 3)], { runningCalls:[q] })), {grips:0, stage:null}, 'no divider when DSH owns the native question');
+// A whole run on one side shares one uninterrupted hatch, including wrapped lines.
+const uneven = result('split', 'edit', { file_path: 'a.ts', old_string: 'keep\none\ntwo\nthree\nanchor\nend', new_string: 'keep\nanchor\nfour\nfive\nend' }, 10, 20, 'ok');
+function diffNodes(mode) {
+  const nodes = [];
+  function visit(n) {
+    if (Array.isArray(n)) return n.forEach(visit);
+    if (!n || typeof n !== 'object') return;
+    if (typeof n.type === 'function') return visit(n.type({ ...n.props, children: n.children }));
+    nodes.push(n);
+    visit(n.children);
+  }
+  visit(api.Stage({ item: { type: 'tool', block: uneven }, t, mode, setMode: () => {} }));
+  return nodes;
+}
+const splitNodes = diffNodes('split');
+eq(splitNodes.filter(n => n.props?.['data-t'] === 'void').map(n => n.children.length), [0, 0], 'one empty full-height cell per one-sided run');
+eq(splitNodes.filter(n => n.props?.className === 'tlv-split-lines').map(n => n.children.flat().length), [3, 2], 'adjacent deleted and added lines retain their individual text rows');
+eq(diffNodes('unified').filter(n => n.props?.className === 'tlv-dr').map(n => n.props['data-t']), ['=', '-', '-', '-', '=', '+', '+', '='], 'unified diff preserves individual lines and order');
 console.log(fail ? `${fail} FAILED` : 'ALL PASSED');
 process.exit(fail ? 1 : 0);

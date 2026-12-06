@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.3 — 2026-12-06
+
+- Shared, persistent left/right split across every live panel, with a draggable divider, keyboard adjustment, reset gesture and a narrow-container single-column fallback. The divider stays available when the active tool changes.
+- Tool cards, skills, terminal, read, editor, Diff, context and agent states use the same two-column geometry where applicable; the skill panel keeps its left rail.
+- The command panel has direct Light/Dark buttons instead of a dropdown, with a per-browser choice and DSH appearance as the first-visit default.
+- Added focused rail motion for tool icons while preserving the established thinking, context, agent-message, completion and Diff treatments. Reduced motion disables the new loops.
+- Read results distinguish the returned range, the number of lines returned and the file's total line count; byte-capped output leaves the file total unknown instead of guessing.
+- Diff split placeholders now continue as full-height contiguous blocks, keeping stripes aligned with wrapped content.
+
 ## 1.2.2
 
 Documentation only: the install section now leads with `dsh plugin --profile web add dsh-toolcast` from npm; the GitHub and tarball options remain as alternatives.
