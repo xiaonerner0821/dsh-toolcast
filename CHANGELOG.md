@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.6 — 2026-12-07
+
+- The Unified/Split diff control now has layout icons. Both the diff and terminal theme controls slide the selection highlight and briefly fade in the new content. With reduced motion enabled, they switch immediately.
+- The dark terminal's selected mode uses a contrasting fill instead of a pale outline. Keyboard focus remains visible in Firefox and Edge.
+
 ## 1.2.5 — 2026-12-07
 
 - The read-file panel now uses the Lucide `file-text` icon, adapted to the plugin's 16px line-icon grid. Other panel icons are unchanged.

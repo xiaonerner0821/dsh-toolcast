@@ -844,7 +844,10 @@ window.__ModuleLoader__.load({
     // ==================================================================
     // Icons
     // ==================================================================
+    const layoutFrame = 'M3.33 2h9.34A1.33 1.33 0 0 1 14 3.33v9.34A1.33 1.33 0 0 1 12.67 14H3.33A1.33 1.33 0 0 1 2 12.67V3.33A1.33 1.33 0 0 1 3.33 2Z';
     const ICONS = {
+      unifiedLayout: [layoutFrame, 'M4.67 5.33h6.66M4.67 8h6.66M4.67 10.67h6.66'],
+      splitLayout: [layoutFrame, 'M8 2v12'],
       terminal: ['M2.5 3.5h11a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z', 'M4.5 6.5 6.5 8l-2 1.5', 'M8 10h3.5'],
       write: ['M9 1.8H4.5A1.5 1.5 0 0 0 3 3.3v9.4a1.5 1.5 0 0 0 1.5 1.5h7a1.5 1.5 0 0 0 1.5-1.5V5.8z', 'M9 1.8v4h4', 'M5.8 11.6 9.3 8.1l1.1 1.1-3.5 3.5H5.8z'],
       diff: ['M4.5 2.5v7', 'M2 6h5', 'M9 6h5', 'M9 12.5h5', 'M2 12.5h5'],
@@ -1166,6 +1169,20 @@ window.__ModuleLoader__.load({
         h('div', { className: cx('tlv-tool-main', className) }, children));
     }
 
+    // A mode change reveals the new view in the existing scroll container.
+    // Streamed output, repeated selections and the initial mount stay still.
+    function useModeReveal(ref, mode) {
+      const previous = useRef(mode);
+      useLayoutEffect(() => {
+        if (previous.current === mode) return;
+        previous.current = mode;
+        if (reducedMotion() || !ref.current?.animate) return;
+        const reveal = ref.current.animate([{ opacity: 0.74 }, { opacity: 1 }],
+          { duration: 160, easing: 'ease-out' });
+        return () => reveal.cancel();
+      }, [ref, mode]);
+    }
+
     function normalizeTermTheme(value, hostDark) {
       return value === 'dark' || value === 'light' ? value : hostDark ? 'dark' : 'light';
     }
@@ -1180,6 +1197,7 @@ window.__ModuleLoader__.load({
       const [choice, setChoice] = useState(() => load('termTheme', null));
       const hostDark = useSyncExternalStore(observeHostMode, hostIsDark, () => false);
       const theme = normalizeTermTheme(choice, hostDark);
+      useModeReveal(ref, theme);
       return h(ToolFrame, { block, t, status, termTheme: theme, className: 'tlv-term' },
         h('div', { className: 'tlv-term-bar' },
           h('span', { className: 'tlv-dots', 'aria-hidden': true }, h('i'), h('i'), h('i')),
@@ -1501,6 +1519,7 @@ window.__ModuleLoader__.load({
       }, [isPatch, patchText, oldText, newText, newHas, newStreaming, t]);
 
       const [ref, onScroll] = useStickBottom();
+      useModeReveal(ref, mode);
       const title = isPatch ? (data.files.length === 1 ? data.files[0].path : data.files.map((f) => basename(f.path)).join(', ')) : path;
       const state = settled ? (block.isError ? t('failed') : t('edited')) : t('editing');
       return h(ToolFrame, { block, t, status: h(Pill, { tone: settled ? (block.isError ? 'bad' : 'good') : 'live' }, state), className: 'tlv-ed tlv-diff' },
@@ -1518,7 +1537,8 @@ window.__ModuleLoader__.load({
             }))),
           replaceAll ? h(Pill, { tone: 'neutral' }, t('replaceAll')) : null),
           h('div', { className: 'tlv-seg', role: 'group', 'aria-label': t('diffMode') },
-            ['unified', 'split'].map((m) => h('button', { key: m, type: 'button', 'aria-pressed': mode === m, onClick: () => setMode(m) }, t(m))))),
+            ['unified', 'split'].map((m) => h('button', { key: m, type: 'button', 'aria-pressed': mode === m, onClick: () => setMode(m) },
+              h(Icon, { name: m === 'unified' ? 'unifiedLayout' : 'splitLayout', size: 13 }), t(m))))),
         data.locating ? h('div', { className: 'tlv-diff-note' }, h(Spin), ' ', t('locating')) : null,
         h('div', { className: cx('tlv-diff-body', mode === 'split' && 'is-split'), ref, onScroll },
           mode === 'split' ? h(DiffRowsSplit, { ops: data.ops }) : h(DiffRowsUnified, { ops: data.ops }),
@@ -2591,12 +2611,9 @@ body:not([data-ds-dark-theme]) .tlv-tool-frame[data-term-theme=dark]{
   --tlv-term-error:var(--dsw-alias-label-error,var(--tlv-del));--tlv-term-accent:var(--tlv-live);--tlv-term-command:var(--shiki-token-keyword,var(--tlv-term-fg));--tlv-term-string:var(--shiki-token-string,var(--tlv-term-fg));--tlv-term-variable:var(--shiki-token-constant,var(--tlv-term-fg));--tlv-term-flag:var(--shiki-token-parameter,var(--tlv-term-fg));--tlv-term-operator:var(--shiki-token-punctuation,var(--tlv-term-fg));--tlv-term-prompt:var(--tlv-add);
   --tlv-term-rule:color-mix(in srgb,var(--tlv-term-fg) 14%,transparent);--tlv-term-ink-share:72%}
 [data-term-theme=dark]>.tlv-term{--tlv-term-ink-share:92%}
-.tlv-term-theme{display:grid;place-items:center;flex:none;width:26px;height:24px;padding:0;border:0;border-radius:5px;background:transparent;color:var(--tlv-term-muted);cursor:pointer}
-.tlv-term-theme:hover{background:color-mix(in srgb,var(--tlv-term-fg) 9%,transparent);color:var(--tlv-term-fg)}
-.tlv-term-theme:focus-visible{outline:2px solid var(--tlv-term-accent);outline-offset:1px}
-.tlv-term-switch{margin-left:auto;padding:2px;gap:2px;background:color-mix(in srgb,var(--tlv-term-fg) 8%,transparent);border-radius:7px}
-.tlv-term-switch button{height:21px;padding:0 6px;display:inline-flex;align-items:center;gap:3px;border:0;border-radius:5px;font-size:10px}
-.tlv-term-switch button[aria-pressed=true]{background:color-mix(in srgb,var(--tlv-term-fg) 12%,var(--tlv-term-bar));color:var(--tlv-term-fg);box-shadow:0 0 0 .5px color-mix(in srgb,var(--tlv-term-fg) 15%,transparent)}
+.tlv-term-switch{margin-left:auto}
+[data-term-theme=dark] .tlv-term-switch::before{background:color-mix(in srgb,var(--tlv-term-fg) 18%,var(--tlv-term-bar));box-shadow:none}
+.tlv-term-switch.tlv-seg button{height:21px;padding:0 6px}
  .tlv-term-bar{display:flex;align-items:center;gap:10px;flex:none;height:28px;padding:0 8px 0 11px;background:var(--tlv-term-bar);border-bottom:1px solid var(--tlv-term-rule);font-size:11px;color:var(--tlv-term-muted)}
 .tlv-dots{display:inline-flex;gap:6px;flex:none}
 .tlv-dots i{display:block;width:10px;height:10px;border-radius:50%;background:#ff5f57}
@@ -2667,10 +2684,19 @@ body:not([data-ds-dark-theme]) .tlv-tool-frame[data-term-theme=dark]{
 .tlv-stat-bar i[data-k=a]{background:var(--tlv-add)}.tlv-stat-bar i[data-k=d]{background:var(--tlv-del)}
 .tlv-diff-state{display:inline-flex;align-items:center;gap:5px;flex:none;margin-left:auto;font-size:11px;color:var(--dsw-alias-label-tertiary)}
 .tlv-diff-state[data-tone=live]{color:var(--tlv-live)}.tlv-diff-state[data-tone=good]{color:var(--tlv-add)}.tlv-diff-state[data-tone=bad]{color:var(--tlv-del)}
-.tlv-seg{display:inline-flex;flex:none;gap:2px;padding:2px;border-radius:8px;background:color-mix(in srgb,var(--dsw-alias-label-primary) 7%,transparent)}
-.tlv-seg button{height:22px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:11.5px;cursor:pointer;transition:background-color .15s,color .15s}
-.tlv-seg button:hover{color:var(--dsw-alias-label-primary)}
-.tlv-seg button[aria-pressed=true]{background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary);font-weight:500;box-shadow:0 0 0 .5px var(--dsw-alias-border-l2),0 1px 2px rgba(0,0,0,.08);animation:tlv-jelly .34s cubic-bezier(.22,1,.36,1)}
+/* Both mode controls have two equal cells. Move one highlight; keep the text and hit targets still. */
+.tlv-seg{position:relative;isolation:isolate;display:inline-grid;grid-template-columns:repeat(2,1fr);flex:none;gap:2px;padding:2px;border-radius:8px;background:color-mix(in srgb,var(--dsw-alias-label-primary) 7%,transparent)}
+.tlv-seg::before{content:"";position:absolute;pointer-events:none;inset:2px auto 2px 2px;width:calc(50% - 3px);border-radius:6px;background:var(--dsw-alias-bg-layer-1,#fff);box-shadow:0 0 0 .5px var(--dsw-alias-border-l2),0 1px 2px rgba(0,0,0,.08);transform:translateX(0)}
+.tlv-seg:has(>button:last-child[aria-pressed=true])::before{transform:translateX(calc(100% + 2px))}
+.tlv-seg button{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:3px;height:22px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:11.5px;white-space:nowrap;cursor:pointer}
+.tlv-seg button:hover,.tlv-seg button[aria-pressed=true]{color:var(--dsw-alias-label-primary)}
+.tlv-seg button[aria-pressed=true]{font-weight:500}
+@media (prefers-reduced-motion:no-preference){
+  .tlv-seg::before{transition:transform .26s cubic-bezier(.22,1,.36,1),scale .16s ease-out}
+  .tlv-seg:has(>button:active)::before{scale:.96 .92}
+  .tlv-seg button{transition:color .14s ease-out}
+}
+@media (forced-colors:active){.tlv-seg button[aria-pressed=true]{outline:1px solid Highlight;outline-offset:-2px}}
 .tlv-diff-note{display:flex;align-items:center;gap:6px;flex:none;padding:4px 12px;font-size:11.5px;color:var(--tlv-live);background:color-mix(in srgb,var(--tlv-live) 7%,transparent)}
 .tlv-diff-body{flex:1;overflow:auto;padding:4px 0 6px;font-family:var(--tlv-mono);font-size:12px;line-height:19px;color:var(--shiki-foreground,var(--dsw-alias-label-primary))}
 .tlv-dr{display:grid;grid-template-columns:38px 38px 20px minmax(max-content,1fr);min-width:100%;width:max-content}
@@ -2976,7 +3002,6 @@ body[data-ds-dark-theme] .tlv-card-side[data-rail]{--rail-ink:color-mix(in srgb,
 .tlv-kchip b{font-weight:400;color:var(--dsw-alias-label-tertiary)}
 .tlv-card-body{flex:0 0 auto;min-height:0;margin-top:10px;border-top:.5px solid var(--dsw-alias-border-l1);padding-top:8px}
 
-@keyframes tlv-jelly{0%{transform:scale(.96)}55%{transform:scale(1.04)}100%{transform:scale(1)}}
 @keyframes tlv-sweep{0%{transform:translateX(-120%) rotate(18deg)}60%,100%{transform:translateX(320%) rotate(18deg)}}
 @keyframes tlv-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @keyframes tlv-ping{0%{opacity:.7;transform:scale(.6)}100%{opacity:0;transform:scale(1.6)}}

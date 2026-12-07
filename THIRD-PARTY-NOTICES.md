@@ -1,10 +1,10 @@
 # Third-party notices
 
-## Lucide file-text icon
+## Lucide icons
 
-The `read` panel uses paths adapted from the Lucide `file-text` icon, version 1.88.0, scaled from its 24px viewBox to the plugin's 16px icon grid.
+The read panel's `file-text` icon and the diff mode buttons' `square-menu` and `columns-2` icons are adapted from Lucide 1.88.0 on the plugin's 16px grid.
 
-Source: https://unpkg.com/lucide-static@1.88.0/icons/file-text.svg
+Sources: [file-text](https://unpkg.com/lucide-static@1.88.0/icons/file-text.svg), [square-menu](https://unpkg.com/lucide-static@1.88.0/icons/square-menu.svg), [columns-2](https://unpkg.com/lucide-static@1.88.0/icons/columns-2.svg).
 
 Lucide is distributed under the ISC License:
 

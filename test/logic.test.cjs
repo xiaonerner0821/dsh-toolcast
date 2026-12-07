@@ -282,6 +282,12 @@ function diffNodes(mode) {
   return nodes;
 }
 const splitNodes = diffNodes('split');
+for (const mode of ['unified', 'split']) {
+  const group = diffNodes(mode).find(n => n.props?.['aria-label'] === t('diffMode'));
+  eq(group.children.flat().map(b => [b.children[0]?.props?.name, b.children[1], b.props['aria-pressed']]),
+    [['unifiedLayout', t('unified'), mode === 'unified'], ['splitLayout', t('split'), mode === 'split']],
+    `diff mode icons keep their labels and pressed state (${mode})`);
+}
 eq(splitNodes.filter(n => n.props?.['data-t'] === 'void').map(n => n.children.length), [0, 0], 'one empty full-height cell per one-sided run');
 eq(splitNodes.filter(n => n.props?.className === 'tlv-split-lines').map(n => n.children.flat().length), [3, 2], 'adjacent deleted and added lines retain their individual text rows');
 eq(diffNodes('unified').filter(n => n.props?.className === 'tlv-dr').map(n => n.props['data-t']), ['=', '-', '-', '-', '=', '+', '+', '='], 'unified diff preserves individual lines and order');

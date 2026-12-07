@@ -69,18 +69,18 @@ From npm (recommended):
 dsh plugin --profile web add dsh-toolcast
 ```
 
-Pin a version instead with `dsh plugin --profile web add dsh-toolcast@1.2.5`.
+Pin a version instead with `dsh plugin --profile web add dsh-toolcast@1.2.6`.
 
 From GitHub (pinned to the release tag):
 
 ```sh
-dsh plugin --profile web add github:xiaonerner0821/dsh-toolcast#v1.2.5
+dsh plugin --profile web add github:xiaonerner0821/dsh-toolcast#v1.2.6
 ```
 
-Or download `dsh-toolcast-1.2.5.tgz` from the [latest release](https://github.com/xiaonerner0821/dsh-toolcast/releases/latest) and install the file:
+Or download `dsh-toolcast-1.2.6.tgz` from the [latest release](https://github.com/xiaonerner0821/dsh-toolcast/releases/latest) and install the file:
 
 ```sh
-dsh plugin --profile web add https://github.com/xiaonerner0821/dsh-toolcast/releases/download/v1.2.5/dsh-toolcast-1.2.5.tgz
+dsh plugin --profile web add https://github.com/xiaonerner0821/dsh-toolcast/releases/download/v1.2.6/dsh-toolcast-1.2.6.tgz
 ```
 
 Replace `web` with your profile name. In the Web UI you can also open **Plugins → Add plugin** and enter the package name `dsh-toolcast`, either spec above, or a local checkout directory. The package has no dependencies and no install scripts.
