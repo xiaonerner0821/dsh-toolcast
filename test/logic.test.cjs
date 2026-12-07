@@ -217,6 +217,14 @@ function stageText(item, language = 'zh') {
     typeof n.type === 'function' ? textOf(n.type({ ...n.props, children: n.children })) : textOf(n.children);
   return textOf(api.Stage({ item, t: api.makeT(language) }));
 }
+// The visible breadcrumb, not just its title, must contain the original read argument.
+const deepPath = String.raw`D:\cache\npm\_npx\c8633a242642d858\node_modules\@deepseek-ai\dsh-agent-preset\skills\dsh-doc\references\host-plugin.md`;
+for (const [name, key, path] of [['read', 'file_path', deepPath], ['read_file', 'path', '\\\\server\\share\\' + 'long segment '.repeat(10) + 'file.txt'], ['read', 'path', '/tmp/' + 'x'.repeat(200) + '/file.ts']]) {
+  for (const block of [call('path', name, { [key]: path }, 1), result('path', name, { [key]: path }, 1, 2, '1: sample')]) {
+    eq(stageText({ type:'tool', block }).includes(path), true, `${name} ${block.kind || block.phase}: full path is visible`);
+  }
+}
+eq(stageText({ type:'tool', block:call('write-path', 'write', {file_path:deepPath, content:'ok'}, 1) }).includes(deepPath), false, 'write breadcrumb stays compact');
 const outbound = stageText(snapshot(toolNode(send, 3)).live);
 eq(['发给 @review', 'Please verify the fix', '投递回执'].every(v => outbound.includes(v)), true, 'outgoing message distinct from delivery receipt');
 eq(stageText(snapshot(two).live).includes('来自 @nested/qa'), true, 'relay opens incoming message view');

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.7 — 2026-12-07
+
+- The read panel now shows the complete file path instead of dropping leading directories after 70 characters. Paths wrap when space is tight; very long paths scroll within the header so the file contents stay visible.
+
 ## 1.2.6 — 2026-12-07
 
 - The Unified/Split diff control now has layout icons. Both the diff and terminal theme controls slide the selection highlight and briefly fade in the new content. With reduced motion enabled, they switch immediately.
