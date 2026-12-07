@@ -1,6 +1,6 @@
 {
   "name": "dsh-toolcast",
-  "version": "1.2.4",
+  "version": "1.2.5",
   "description": "Live, per-tool visualization of AI tool calls for DeepSeek Harness: a terminal for commands, an editor for writes, a Git diff for edits, a thinking brain, and dedicated panels for search, web, images, subagents and more.",
   "type": "module",
   "license": "MIT",
@@ -44,6 +44,7 @@
     "README.md",
     "README.zh-CN.md",
     "CHANGELOG.md",
+    "THIRD-PARTY-NOTICES.md",
     "LICENSE"
   ],
   "scripts": {

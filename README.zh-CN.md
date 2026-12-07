@@ -69,18 +69,18 @@
 dsh plugin --profile web add dsh-toolcast
 ```
 
-要固定版本就用 `dsh plugin --profile web add dsh-toolcast@1.2.4`。
+要固定版本就用 `dsh plugin --profile web add dsh-toolcast@1.2.5`。
 
 或者从 GitHub 安装（固定到发布标签）：
 
 ```sh
-dsh plugin --profile web add github:xiaonerner0821/dsh-toolcast#v1.2.4
+dsh plugin --profile web add github:xiaonerner0821/dsh-toolcast#v1.2.5
 ```
 
 也可以直接安装 [最新 Release](https://github.com/xiaonerner0821/dsh-toolcast/releases/latest) 附带的打包文件：
 
 ```sh
-dsh plugin --profile web add https://github.com/xiaonerner0821/dsh-toolcast/releases/download/v1.2.4/dsh-toolcast-1.2.4.tgz
+dsh plugin --profile web add https://github.com/xiaonerner0821/dsh-toolcast/releases/download/v1.2.5/dsh-toolcast-1.2.5.tgz
 ```
 
 `web` 换成你的配置名。也可以在 Web 界面打开 **插件 → 添加插件**，填包名 `dsh-toolcast`、上面任一安装源，或选择本地目录。本插件没有依赖，也没有安装脚本。

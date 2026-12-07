@@ -1,8 +1,9 @@
 # Changelog
 
-## 1.2.4 — 2026-12-07
+## 1.2.5 — 2026-12-07
 
-- A follow-up turn's waiting panel now snaps in immediately instead of passing through the previous turn's last tool panel. Real tool changes keep the existing burst debounce.
+- The read-file panel now uses the Lucide `file-text` icon, adapted to the plugin's 16px line-icon grid. Other panel icons are unchanged.
+- A follow-up turn's waiting panel snaps in immediately instead of passing through the previous turn's last tool panel. Real tool changes keep the existing burst debounce.
 
 ## 1.2.3 — 2026-12-06
 

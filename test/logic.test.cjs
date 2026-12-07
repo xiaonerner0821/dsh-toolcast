@@ -243,6 +243,7 @@ eq(api.normalizeTermTheme('light', true), 'light', 'saved light wins on a dark h
 eq(api.normalizeTermTheme('dark', false), 'dark', 'saved dark wins on a light host');
 eq([null, 'auto', 'invalid'].map(v => api.normalizeTermTheme(v, true)), ['dark', 'dark', 'dark'], 'legacy or unset preference on a dark host');
 eq(api.normalizeTermTheme(null, false), 'light', 'first visit on a light host');
+eq(api.ICONS.read.some(path => path.includes('M4 14.667')), true, 'read rail uses the Lucide file-text icon');
 eq([t('termTheme.light'), t('termTheme.dark')], ['浅色', '深色'], 'terminal mode buttons use short Chinese labels');
 // Inspect the actual Dock wrapper, not a standalone tool view: special stages
 // need the same single divider even though they do not render ToolRail.
