@@ -6,9 +6,9 @@
 
 **看着 AI 干活，一次一个工具调用。** dsh-toolcast 是一个 DeepSeek Harness（DSH）插件：AI 工作期间，在对话输入框上方放一块实况面板，始终跟随最新的活动，并把每类工具调用画成你脑海里的样子。
 
-<p align="center"><img src="docs/media/toolcast.gif" alt="dsh-toolcast 跟随一次真实的 AI 任务：上下文注入、待办、搜索、读取、编辑、写入、运行测试、网页搜索、查看图片和子代理" width="760"></p>
+<p align="center"><img src="docs/media/toolcast.gif" alt="Toolcast 随工具和代理状态切换，在左栏用细粒子组成对应图标" width="760"></p>
 
-<p align="center"><a href="docs/media/toolcast-demo.mp4">▶ 观看 100 秒演示视频（MP4）</a></p>
+<p align="center"><a href="docs/media/toolcast-demo.mp4">▶ 观看面板演示（MP4）</a></p>
 
 ## 每类工具都有自己的面板
 
@@ -23,8 +23,12 @@
 | ![图片面板与悬停大图](docs/screenshots/image-hover.png) | ![子代理面板](docs/screenshots/subagent.png) |
 | **上下文注入** | **待办** |
 | ![上下文注入面板](docs/screenshots/context.png) | ![待办面板](docs/screenshots/todo.png) |
+| **代理来信** | **代理复核失败** |
+| ![带信封徽章的粒子左栏](docs/screenshots/agent-incoming.png) | ![带红叉徽章的粒子左栏](docs/screenshots/agent-failed.png) |
 
-以上动图、视频和截图均在真实浏览器中录制：AI 在一个示例项目里完成一项小任务，面板高度为拖高后的效果。
+演示使用中文界面；录制方式见[素材说明](docs/README.md)。
+
+左栏图标由细粒子组成，工具切换时，粒子会就近直达下一个图形。代理来信时注意右下角的信封；代理完成和失败分别用绿勾和红叉表示。即使终端与 DSH 使用不同的配色，粒子也按终端自己的底色显示。
 
 ## 覆盖的工具调用
 
@@ -69,18 +73,18 @@
 dsh plugin --profile web add dsh-toolcast
 ```
 
-要固定版本就用 `dsh plugin --profile web add dsh-toolcast@1.2.7`。
+要固定版本就用 `dsh plugin --profile web add dsh-toolcast@1.3.0`。
 
 或者从 GitHub 安装（固定到发布标签）：
 
 ```sh
-dsh plugin --profile web add github:xiaonerner0821/dsh-toolcast#v1.2.7
+dsh plugin --profile web add github:xiaonerner0821/dsh-toolcast#v1.3.0
 ```
 
 也可以直接安装 [最新 Release](https://github.com/xiaonerner0821/dsh-toolcast/releases/latest) 附带的打包文件：
 
 ```sh
-dsh plugin --profile web add https://github.com/xiaonerner0821/dsh-toolcast/releases/download/v1.2.7/dsh-toolcast-1.2.7.tgz
+dsh plugin --profile web add https://github.com/xiaonerner0821/dsh-toolcast/releases/download/v1.3.0/dsh-toolcast-1.3.0.tgz
 ```
 
 `web` 换成你的配置名。也可以在 Web 界面打开 **插件 → 添加插件**，填包名 `dsh-toolcast`、上面任一安装源，或选择本地目录。本插件没有依赖，也没有安装脚本。

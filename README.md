@@ -6,9 +6,9 @@
 
 **Watch your AI work, one tool call at a time.** dsh-toolcast is a DeepSeek Harness (DSH) plugin that places a live panel above the composer while the agent runs. The panel always follows the newest activity and draws each kind of tool call the way you would picture it.
 
-<p align="center"><img src="docs/media/toolcast.gif" alt="dsh-toolcast following a real agent run: context injection, todos, search, read, edit, write, a test run, web search, an image and a subagent" width="760"></p>
+<p align="center"><img src="docs/media/toolcast.gif" alt="Toolcast changes the particle icon in the left rail as the active tool or agent status changes" width="760"></p>
 
-<p align="center"><a href="docs/media/toolcast-demo.mp4">▶ Watch the 100-second demo (MP4)</a></p>
+<p align="center"><a href="docs/media/toolcast-demo.mp4">▶ Watch the panel demo (MP4)</a></p>
 
 ## A panel for every tool
 
@@ -23,8 +23,12 @@
 | ![Image panel with hover preview](docs/screenshots/image-hover.png) | ![Subagent panel](docs/screenshots/subagent.png) |
 | **Context injection** | **Todos** |
 | ![Context injection panel](docs/screenshots/context.png) | ![Todo panel](docs/screenshots/todo.png) |
+| **Incoming agent message** | **Failed agent review** |
+| ![Envelope on the particle rail](docs/screenshots/agent-incoming.png) | ![Failure cross on the particle rail](docs/screenshots/agent-failed.png) |
 
-The GIF, video and screenshots were recorded in a real browser while an agent worked through a small task in a scratch project; the UI language there is Chinese. The window shows the panel at a dragged-up height.
+The [media notes](docs/README.md) describe how the panels were captured. The demo uses the Chinese UI.
+
+The left rail follows the active tool with a short, direct particle transition. Look for the envelope when a message arrives, the green check when an agent finishes, and the red cross on failure. Terminal particles use the terminal's own palette even when it differs from the surrounding DSH theme.
 
 ## Tool calls covered
 
@@ -69,18 +73,18 @@ From npm (recommended):
 dsh plugin --profile web add dsh-toolcast
 ```
 
-Pin a version instead with `dsh plugin --profile web add dsh-toolcast@1.2.7`.
+Pin a version instead with `dsh plugin --profile web add dsh-toolcast@1.3.0`.
 
 From GitHub (pinned to the release tag):
 
 ```sh
-dsh plugin --profile web add github:xiaonerner0821/dsh-toolcast#v1.2.7
+dsh plugin --profile web add github:xiaonerner0821/dsh-toolcast#v1.3.0
 ```
 
-Or download `dsh-toolcast-1.2.7.tgz` from the [latest release](https://github.com/xiaonerner0821/dsh-toolcast/releases/latest) and install the file:
+Or download `dsh-toolcast-1.3.0.tgz` from the [latest release](https://github.com/xiaonerner0821/dsh-toolcast/releases/latest) and install the file:
 
 ```sh
-dsh plugin --profile web add https://github.com/xiaonerner0821/dsh-toolcast/releases/download/v1.2.7/dsh-toolcast-1.2.7.tgz
+dsh plugin --profile web add https://github.com/xiaonerner0821/dsh-toolcast/releases/download/v1.3.0/dsh-toolcast-1.3.0.tgz
 ```
 
 Replace `web` with your profile name. In the Web UI you can also open **Plugins → Add plugin** and enter the package name `dsh-toolcast`, either spec above, or a local checkout directory. The package has no dependencies and no install scripts.

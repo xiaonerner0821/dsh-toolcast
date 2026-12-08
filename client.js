@@ -1289,14 +1289,21 @@ window.__ModuleLoader__.load({
           h('span', { className: 'tlv-ln-tx' }, hl(line, lang), caret && isLast ? h('span', { className: 'tlv-caret' }) : null));
       });
     }
+    function pathHasDirectory(p) {
+      const s = String(p || '');
+      return !!s && basename(s) !== s;
+    }
+    function fileTab(path, label, pending, badge) {
+      return h('div', { className: 'tlv-ed-tab' },
+        h('span', { className: 'tlv-ext', style: { background: extColor(path) }, 'aria-hidden': true }),
+        h('span', { className: cx('tlv-ed-name', pending && 'is-pending'), title: path || label }, label || basename(path) || '—'), badge);
+    }
     function EditorFrame({ block, t, path, label, pathPending, badge, children, status, info, fullPath = false }) {
+      const showPath = !fullPath || pathHasDirectory(path);
       return h(ToolFrame, { block, t, status: Array.isArray(status) ? status[0] : status, className: 'tlv-ed' },
-        h('div', { className: cx('tlv-ed-tabs', fullPath && 'has-full-path') },
-          h('div', { className: 'tlv-ed-tab' },
-            h('span', { className: 'tlv-ext', style: { background: extColor(path) }, 'aria-hidden': true }),
-            h('span', { className: cx('tlv-ed-name', pathPending && 'is-pending') }, label || basename(path) || '—'),
-            badge),
-          h('div', { className: 'tlv-ed-crumb', title: path }, fullPath ? path : shortPath(path, 70))),
+        h('div', { className: cx('tlv-ed-tabs', fullPath && showPath && 'has-full-path') },
+          fileTab(path, label, pathPending, badge),
+          showPath ? h('div', { className: 'tlv-ed-crumb', title: path }, fullPath ? path : shortPath(path, 70)) : null),
         children,
         h('div', { className: 'tlv-ed-status' }, info || status));
     }
@@ -1520,22 +1527,23 @@ window.__ModuleLoader__.load({
 
       const [ref, onScroll] = useStickBottom();
       useModeReveal(ref, mode);
-      const title = isPatch ? (data.files.length === 1 ? data.files[0].path : data.files.map((f) => basename(f.path)).join(', ')) : path;
+      const singlePath = isPatch ? (data.files.length === 1 ? data.files[0].path : '') : path;
+      const title = isPatch && data.files.length > 1 ? data.files.map(f => basename(f.path)).join(', ') : basename(singlePath);
+      const showPath = pathHasDirectory(singlePath);
       const state = settled ? (block.isError ? t('failed') : t('edited')) : t('editing');
       return h(ToolFrame, { block, t, status: h(Pill, { tone: settled ? (block.isError ? 'bad' : 'good') : 'live' }, state), className: 'tlv-ed tlv-diff' },
         h('div', { className: 'tlv-diff-head' },
-          h('div', { className: 'tlv-diff-meta' },
-          h('span', { className: 'tlv-ext', style: { background: extColor(title) }, 'aria-hidden': true }),
-          h('span', { className: 'tlv-ed-name', title }, isPatch ? title : basename(title)),
-          !isPatch && path ? h('span', { className: 'tlv-ed-crumb-inline', title: path }, shortPath(path, 48)) : null,
-          h('span', { className: 'tlv-stat' },
-            h('span', { className: 'tlv-stat-add' }, '+' + data.add), h('span', { className: 'tlv-stat-del' }, '−' + data.del),
-            h('span', { className: 'tlv-stat-bar', 'aria-hidden': true }, [0, 1, 2, 3, 4].map((i) => {
-              const total = data.add + data.del;
-              const adds = total ? Math.round((data.add / total) * 5) : 0;
-              return h('i', { key: i, 'data-k': total === 0 ? 'n' : (i < adds ? 'a' : 'd') });
-            }))),
-          replaceAll ? h(Pill, { tone: 'neutral' }, t('replaceAll')) : null),
+          h('div', { className: cx('tlv-diff-meta', showPath && 'has-full-path') },
+            fileTab(singlePath, title),
+            h('span', { className: 'tlv-stat' },
+              h('span', { className: 'tlv-stat-add' }, '+' + data.add), h('span', { className: 'tlv-stat-del' }, '−' + data.del),
+              h('span', { className: 'tlv-stat-bar', 'aria-hidden': true }, [0, 1, 2, 3, 4].map((i) => {
+                const total = data.add + data.del;
+                const adds = total ? Math.round((data.add / total) * 5) : 0;
+                return h('i', { key: i, 'data-k': total === 0 ? 'n' : (i < adds ? 'a' : 'd') });
+              }))),
+            replaceAll ? h(Pill, { tone: 'neutral' }, t('replaceAll')) : null,
+            showPath ? h('div', { className: 'tlv-ed-crumb', title: singlePath }, singlePath) : null),
           h('div', { className: 'tlv-seg', role: 'group', 'aria-label': t('diffMode') },
             ['unified', 'split'].map((m) => h('button', { key: m, type: 'button', 'aria-pressed': mode === m, onClick: () => setMode(m) },
               h(Icon, { name: m === 'unified' ? 'unifiedLayout' : 'splitLayout', size: 13 }), t(m))))),
@@ -2001,7 +2009,8 @@ window.__ModuleLoader__.load({
       const [loaded, setLoaded] = useState(false);
       const [palette, setPalette] = useState([]);
       const [natural, setNatural] = useState(null);
-      useEffect(() => { setLoaded(false); setPalette([]); setNatural(null); }, [url]);
+      // Reset before a cached image can deliver its load event for the new URL.
+      useLayoutEffect(() => { setLoaded(false); setPalette([]); setNatural(null); }, [url]);
       const dimMatch = /(\d{2,5})\s*[×x]\s*(\d{2,5})/.exec(text);
       const w = (ref && ref.width) || (natural && natural.w) || (dimMatch ? Number(dimMatch[1]) : 0);
       const hgt = (ref && ref.height) || (natural && natural.h) || (dimMatch ? Number(dimMatch[2]) : 0);
@@ -2400,6 +2409,487 @@ window.__ModuleLoader__.load({
       return [height, { active, max, onPointerDown, onKeyDown, reset }];
     }
 
+    // Particle artwork is scoped to this section, with no external runtime assets.
+    const ParticleRail = (() => {
+      const items = [
+        {
+          "id": "terminal",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.35\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2.5 3.5h11a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z\"/><path d=\"M4.5 6.5 6.5 8l-2 1.5\"/><path d=\"M8 10h3.5\"/></svg>"
+        },
+        {
+          "id": "write",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.35\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 1.8H4.5A1.5 1.5 0 0 0 3 3.3v9.4a1.5 1.5 0 0 0 1.5 1.5h7a1.5 1.5 0 0 0 1.5-1.5V5.8z\"/><path d=\"M9 1.8v4h4\"/><path d=\"M5.8 11.6 9.3 8.1l1.1 1.1-3.5 3.5H5.8z\"/></svg>"
+        },
+        {
+          "id": "diff",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.35\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4.5 2.5v7\"/><path d=\"M2 6h5\"/><path d=\"M9 6h5\"/><path d=\"M9 12.5h5\"/><path d=\"M2 12.5h5\"/></svg>"
+        },
+        {
+          "id": "read",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.35\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 14.667a1.333 1.333 0 0 1-1.333-1.333V2.667A1.333 1.333 0 0 1 4 1.333h5.333a1.6 1.6 0 0 1 1.136.471l2.392 2.392a1.6 1.6 0 0 1 .472 1.137v8a1.333 1.333 0 0 1-1.333 1.333z\"/><path d=\"M9.333 1.333v3.333a.667.667 0 0 0 .667.667h3.333\"/><path d=\"M6.667 6H5.333\"/><path d=\"M10.667 8.667H5.333\"/><path d=\"M10.667 11.333H5.333\"/></svg>"
+        },
+        {
+          "id": "image",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.35\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2.5 3.5h11v9h-11z\"/><path d=\"M2.5 10.5l3-3 3 3 2-2 3 3\"/><path d=\"M10.5 6.7a.7.7 0 1 0 0-1.4.7.7 0 0 0 0 1.4z\"/></svg>"
+        },
+        {
+          "id": "search",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.35\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 11.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9z\"/><path d=\"M10.3 10.3 14 14\"/></svg>"
+        },
+        {
+          "id": "globe",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.35\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 14a6 6 0 1 0 0-12 6 6 0 0 0 0 12z\"/><path d=\"M2 8h12\"/><path d=\"M8 2c1.8 1.7 2.6 3.7 2.6 6S9.8 12.3 8 14\"/><path d=\"M8 2C6.2 3.7 5.4 5.7 5.4 8s.8 4.3 2.6 6\"/></svg>"
+        },
+        {
+          "id": "doc",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.35\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 1.8h5.5L12.5 5v9.2H4z\"/><path d=\"M9.5 1.8V5h3\"/><path d=\"M6 8h4.5\"/><path d=\"M6 10.5h4.5\"/></svg>"
+        },
+        {
+          "id": "agent",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.35\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4.5 5h7a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z\"/><path d=\"M8 2.2V5\"/><path d=\"M6 8.6v.8\"/><path d=\"M10 8.6v.8\"/><path d=\"M6.5 11.2h3\"/></svg>"
+        },
+        {
+          "id": "stop",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.35\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 14a6 6 0 1 0 0-12 6 6 0 0 0 0 12z\"/><path d=\"M6 6h4v4H6z\"/></svg>"
+        },
+        {
+          "id": "list",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.35\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5.5 4h8\"/><path d=\"M5.5 8h8\"/><path d=\"M5.5 12h8\"/><path d=\"M2.5 4h.1\"/><path d=\"M2.5 8h.1\"/><path d=\"M2.5 12h.1\"/></svg>"
+        },
+        {
+          "id": "todo",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.35\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2.5 4.5 3.8 5.8 6 3.5\"/><path d=\"M8.5 4.7H13.5\"/><path d=\"M2.5 10.5l1.3 1.3L6 9.5\"/><path d=\"M8.5 10.7H13.5\"/></svg>"
+        },
+        {
+          "id": "goal",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.35\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 14a6 6 0 1 0 0-12 6 6 0 0 0 0 12z\"/><path d=\"M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z\"/><path d=\"M8 8.6a.6.6 0 1 0 0-1.2.6.6 0 0 0 0 1.2z\"/></svg>"
+        },
+        {
+          "id": "sparkle",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.35\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 2l1.4 3.6L13 7l-3.6 1.4L8 12l-1.4-3.6L3 7l3.6-1.4z\"/><path d=\"M12.5 11.2l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z\"/></svg>"
+        },
+        {
+          "id": "book",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.35\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 2.5h7.5A1.5 1.5 0 0 1 12 4v9.5H4.5A1.5 1.5 0 0 1 3 12z\"/><path d=\"M3 12a1.5 1.5 0 0 1 1.5-1.5H12\"/><path d=\"M6 5.5h3.5\"/></svg>"
+        },
+        {
+          "id": "flow",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.35\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3.5 5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z\"/><path d=\"M12.5 14a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z\"/><path d=\"M3.5 5v2.5a2 2 0 0 0 2 2h5a2 2 0 0 1 2 2v-.5\"/></svg>"
+        },
+        {
+          "id": "package",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.35\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 1.8 13.5 4.9v6.2L8 14.2l-5.5-3.1V4.9z\"/><path d=\"M5.2 3.4l5.5 3.1\"/><path d=\"M2.5 4.9 8 8l5.5-3.1\"/><path d=\"M8 8v6.2\"/></svg>"
+        },
+        {
+          "id": "folder",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.35\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.5 1.5h4.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z\"/></svg>"
+        },
+        {
+          "id": "calendar",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.35\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2.5 4h11v9.5h-11z\"/><path d=\"M2.5 7h11\"/><path d=\"M5.5 2.5v3\"/><path d=\"M10.5 2.5v3\"/></svg>"
+        },
+        {
+          "id": "cpu",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.35\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4.5 4.5h7v7h-7z\"/><path d=\"M6.5 6.5h3v3h-3z\"/><path d=\"M6 2v2.5\"/><path d=\"M10 2v2.5\"/><path d=\"M6 11.5V14\"/><path d=\"M10 11.5V14\"/><path d=\"M2 6h2.5\"/><path d=\"M2 10h2.5\"/><path d=\"M11.5 6H14\"/><path d=\"M11.5 10H14\"/></svg>"
+        },
+        {
+          "id": "memory",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.35\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 2c3 0 5.5.9 5.5 2s-2.5 2-5.5 2-5.5-.9-5.5-2S5 2 8 2z\"/><path d=\"M2.5 4v8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2V4\"/><path d=\"M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2\"/></svg>"
+        },
+        {
+          "id": "plug",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.35\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 2v3\"/><path d=\"M10 2v3\"/><path d=\"M4.5 5h7v2.5a3.5 3.5 0 0 1-7 0z\"/><path d=\"M8 11v3\"/></svg>"
+        },
+        {
+          "id": "cube",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.35\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 1.8 13.5 4.9v6.2L8 14.2l-5.5-3.1V4.9z\"/><path d=\"M2.5 4.9 8 8l5.5-3.1\"/><path d=\"M8 8v6.2\"/></svg>"
+        },
+        {
+          "id": "brain",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#fff\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M31 12c-6-3-14-1-16 6-6 1-9 8-6 13-4 5-1 13 5 14 1 6 8 10 14 7 1 2 3 2 3 0zM33 12c6-3 14-1 16 6 6 1 9 8 6 13 4 5 1 13-5 14-1 6-8 10-14 7-1 2-3 2-3 0z\" fill=\"#fff\" fill-opacity=\".12\" stroke-width=\"1.6\"/><path d=\"M15 18c5 1 7 5 5 9M9 31c5-1 9 2 9 6M14 45c4-3 9-2 10-6M24 13c1 5 4 7 7 8M49 18c-5 1-7 5-5 9M55 31c-5-1-9 2-9 6M50 45c-4-3-9-2-10-6M40 13c-1 5-4 7-7 8\" stroke-opacity=\".65\" stroke-width=\"1.2\"/><line x1=\"22\" y1=\"24\" x2=\"27\" y2=\"34\" stroke-opacity=\".55\"/><line x1=\"27\" y1=\"34\" x2=\"21\" y2=\"44\" stroke-opacity=\".55\"/><line x1=\"42\" y1=\"24\" x2=\"37\" y2=\"34\" stroke-opacity=\".55\"/><line x1=\"37\" y1=\"34\" x2=\"43\" y2=\"44\" stroke-opacity=\".55\"/><line x1=\"32\" y1=\"18\" x2=\"22\" y2=\"24\" stroke-opacity=\".55\"/><line x1=\"32\" y1=\"18\" x2=\"42\" y2=\"24\" stroke-opacity=\".55\"/><line x1=\"27\" y1=\"34\" x2=\"37\" y2=\"34\" stroke-opacity=\".55\"/><line x1=\"21\" y1=\"44\" x2=\"32\" y2=\"48\" stroke-opacity=\".55\"/><line x1=\"43\" y1=\"44\" x2=\"32\" y2=\"48\" stroke-opacity=\".55\"/><circle cx=\"22\" cy=\"24\" r=\"1.9\" fill=\"#fff\" fill-opacity=\".8\"/><circle cx=\"27\" cy=\"34\" r=\"1.9\" fill=\"#fff\" fill-opacity=\".8\"/><circle cx=\"21\" cy=\"44\" r=\"1.9\" fill=\"#fff\" fill-opacity=\".8\"/><circle cx=\"42\" cy=\"24\" r=\"1.9\" fill=\"#fff\" fill-opacity=\".8\"/><circle cx=\"37\" cy=\"34\" r=\"1.9\" fill=\"#fff\" fill-opacity=\".8\"/><circle cx=\"43\" cy=\"44\" r=\"1.9\" fill=\"#fff\" fill-opacity=\".8\"/><circle cx=\"32\" cy=\"18\" r=\"1.9\" fill=\"#fff\" fill-opacity=\".8\"/><circle cx=\"32\" cy=\"48\" r=\"1.9\" fill=\"#fff\" fill-opacity=\".8\"/></svg>"
+        },
+        {
+          "id": "wait",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#fff\"><circle cx=\"32\" cy=\"32\" r=\"20\" stroke-opacity=\".22\" stroke-width=\"2\"/><circle cx=\"32\" cy=\"32\" r=\"13\" stroke-opacity=\".55\" stroke-width=\"2\"/><circle cx=\"25\" cy=\"32\" r=\"2.5\" fill=\"#fff\" stroke=\"none\"/><circle cx=\"32\" cy=\"32\" r=\"2.5\" fill=\"#fff\" fill-opacity=\".72\" stroke=\"none\"/><circle cx=\"39\" cy=\"32\" r=\"2.5\" fill=\"#fff\" fill-opacity=\".45\" stroke=\"none\"/></svg>"
+        },
+        {
+          "id": "quill",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.35\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M13.5 2.5c-4.5.3-7.6 3.4-8.6 8.2\"/><path d=\"M4.9 10.7 3 13.5\"/><path d=\"M6 9.5c2.4-.1 4.6-1.6 5.6-4\"/></svg>"
+        },
+        {
+          "id": "inject",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#fff\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"26\" y=\"12\" width=\"26\" height=\"34\" rx=\"5\" stroke-opacity=\".35\" stroke-width=\"1.4\"/><rect x=\"22\" y=\"16\" width=\"26\" height=\"34\" rx=\"5\" stroke-opacity=\".6\" stroke-width=\"1.4\"/><rect x=\"18\" y=\"20\" width=\"26\" height=\"34\" rx=\"5\" fill=\"#fff\" fill-opacity=\".1\" stroke-width=\"1.4\"/><path d=\"M24 30h14M24 36h10M24 42h14M3 37h17M14 31l6 6-6 6\" stroke-width=\"2.2\"/></svg>"
+        },
+        {
+          "id": "agent-active",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 96 96\" fill=\"none\" stroke=\"#fff\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"48\" cy=\"48\" r=\"22\" stroke-opacity=\".35\" stroke-width=\"1.4\"/><ellipse cx=\"48\" cy=\"48\" rx=\"40\" ry=\"15\" transform=\"rotate(-28 48 48)\" stroke-opacity=\".5\"/><ellipse cx=\"48\" cy=\"48\" rx=\"40\" ry=\"15\" transform=\"rotate(32 48 48)\" stroke-opacity=\".5\"/><circle cx=\"48\" cy=\"48\" r=\"31\" stroke-opacity=\".55\"/><circle cx=\"88\" cy=\"48\" r=\"3.6\" fill=\"#fff\" fill-opacity=\".8\"/><circle cx=\"8\" cy=\"48\" r=\"2.6\" fill=\"#fff\" fill-opacity=\".65\"/><circle cx=\"48\" cy=\"48\" r=\"17\" fill=\"#fff\" fill-opacity=\".14\"/><rect x=\"39.5\" y=\"41\" width=\"17\" height=\"13\" rx=\"4\" stroke-width=\"1.8\"/><path d=\"M48 37.5v3.5\" stroke-width=\"1.8\"/><circle cx=\"44.5\" cy=\"47.5\" r=\"1.5\" fill=\"#fff\" stroke=\"none\"/><circle cx=\"51.5\" cy=\"47.5\" r=\"1.5\" fill=\"#fff\" stroke=\"none\"/></svg>"
+        },
+        {
+          "id": "agent-incoming",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 96 96\" fill=\"none\" stroke=\"#fff\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"48\" cy=\"48\" r=\"22\" stroke-opacity=\".35\" stroke-width=\"1.4\"/><ellipse cx=\"48\" cy=\"48\" rx=\"40\" ry=\"15\" transform=\"rotate(-28 48 48)\" stroke-opacity=\".5\"/><ellipse cx=\"48\" cy=\"48\" rx=\"40\" ry=\"15\" transform=\"rotate(32 48 48)\" stroke-opacity=\".5\"/><circle cx=\"48\" cy=\"48\" r=\"31\" stroke-opacity=\".55\"/><circle cx=\"88\" cy=\"48\" r=\"3.6\" fill=\"#fff\" fill-opacity=\".8\"/><circle cx=\"8\" cy=\"48\" r=\"2.6\" fill=\"#fff\" fill-opacity=\".65\"/><circle cx=\"48\" cy=\"48\" r=\"17\" fill=\"#fff\" fill-opacity=\".14\"/><rect x=\"39.5\" y=\"41\" width=\"17\" height=\"13\" rx=\"4\" stroke-width=\"1.8\"/><path d=\"M48 37.5v3.5\" stroke-width=\"1.8\"/><circle cx=\"44.5\" cy=\"47.5\" r=\"1.5\" fill=\"#fff\" stroke=\"none\"/><circle cx=\"51.5\" cy=\"47.5\" r=\"1.5\" fill=\"#fff\" stroke=\"none\"/></svg>"
+        },
+        {
+          "id": "agent-done",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 96 96\" fill=\"none\" stroke=\"#fff\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"48\" cy=\"48\" r=\"22\" stroke-opacity=\".35\" stroke-width=\"1.4\"/><ellipse cx=\"48\" cy=\"48\" rx=\"40\" ry=\"15\" transform=\"rotate(-28 48 48)\" stroke-opacity=\".5\"/><ellipse cx=\"48\" cy=\"48\" rx=\"40\" ry=\"15\" transform=\"rotate(32 48 48)\" stroke-opacity=\".5\"/><circle cx=\"48\" cy=\"48\" r=\"31\" stroke-opacity=\".55\"/><circle cx=\"88\" cy=\"48\" r=\"3.6\" fill=\"#fff\" fill-opacity=\".8\"/><circle cx=\"8\" cy=\"48\" r=\"2.6\" fill=\"#fff\" fill-opacity=\".65\"/><circle cx=\"48\" cy=\"48\" r=\"17\" fill=\"#fff\" fill-opacity=\".14\"/><rect x=\"39.5\" y=\"41\" width=\"17\" height=\"13\" rx=\"4\" stroke-width=\"1.8\"/><path d=\"M48 37.5v3.5\" stroke-width=\"1.8\"/><circle cx=\"44.5\" cy=\"47.5\" r=\"1.5\" fill=\"#fff\" stroke=\"none\"/><circle cx=\"51.5\" cy=\"47.5\" r=\"1.5\" fill=\"#fff\" stroke=\"none\"/><circle cx=\"68\" cy=\"66\" r=\"9\" fill=\"#fff\" fill-opacity=\".18\"/><path d=\"M63.8 66.2l2.9 2.9 5.4-6\" stroke-width=\"2\"/></svg>"
+        },
+        {
+          "id": "agent-failed",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 96 96\" fill=\"none\" stroke=\"#fff\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"48\" cy=\"48\" r=\"22\" stroke-opacity=\".35\" stroke-width=\"1.4\"/><ellipse cx=\"48\" cy=\"48\" rx=\"40\" ry=\"15\" transform=\"rotate(-28 48 48)\" stroke-opacity=\".5\"/><ellipse cx=\"48\" cy=\"48\" rx=\"40\" ry=\"15\" transform=\"rotate(32 48 48)\" stroke-opacity=\".5\"/><circle cx=\"48\" cy=\"48\" r=\"31\" stroke-opacity=\".55\"/><circle cx=\"88\" cy=\"48\" r=\"3.6\" fill=\"#fff\" fill-opacity=\".8\"/><circle cx=\"8\" cy=\"48\" r=\"2.6\" fill=\"#fff\" fill-opacity=\".65\"/><circle cx=\"48\" cy=\"48\" r=\"17\" fill=\"#fff\" fill-opacity=\".14\"/><rect x=\"39.5\" y=\"41\" width=\"17\" height=\"13\" rx=\"4\" stroke-width=\"1.8\"/><path d=\"M48 37.5v3.5\" stroke-width=\"1.8\"/><circle cx=\"44.5\" cy=\"47.5\" r=\"1.5\" fill=\"#fff\" stroke=\"none\"/><circle cx=\"51.5\" cy=\"47.5\" r=\"1.5\" fill=\"#fff\" stroke=\"none\"/><circle cx=\"68\" cy=\"66\" r=\"9\" fill=\"#fff\" fill-opacity=\".18\"/><path d=\"M64.5 62.5l7 7M71.5 62.5l-7 7\" stroke-width=\"2\"/></svg>"
+        },
+        {
+          "id": "agent-wait",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 96 96\" fill=\"none\" stroke=\"#fff\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"48\" cy=\"48\" r=\"22\" stroke-opacity=\".35\" stroke-width=\"1.4\"/><ellipse cx=\"48\" cy=\"48\" rx=\"40\" ry=\"15\" transform=\"rotate(-28 48 48)\" stroke-opacity=\".5\"/><ellipse cx=\"48\" cy=\"48\" rx=\"40\" ry=\"15\" transform=\"rotate(32 48 48)\" stroke-opacity=\".5\"/><circle cx=\"48\" cy=\"48\" r=\"31\" stroke-opacity=\".55\"/><circle cx=\"88\" cy=\"48\" r=\"3.6\" fill=\"#fff\" fill-opacity=\".8\"/><circle cx=\"8\" cy=\"48\" r=\"2.6\" fill=\"#fff\" fill-opacity=\".65\"/><circle cx=\"48\" cy=\"48\" r=\"17\" fill=\"#fff\" fill-opacity=\".14\"/><rect x=\"39.5\" y=\"41\" width=\"17\" height=\"13\" rx=\"4\" stroke-width=\"1.8\"/><path d=\"M48 37.5v3.5\" stroke-width=\"1.8\"/><circle cx=\"44.5\" cy=\"47.5\" r=\"1.5\" fill=\"#fff\" stroke=\"none\"/><circle cx=\"51.5\" cy=\"47.5\" r=\"1.5\" fill=\"#fff\" stroke=\"none\"/></svg>"
+        },
+        {
+          "id": "agent-send",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 96 96\" fill=\"none\" stroke=\"#fff\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"48\" cy=\"48\" r=\"22\" stroke-opacity=\".35\" stroke-width=\"1.4\"/><ellipse cx=\"48\" cy=\"48\" rx=\"40\" ry=\"15\" transform=\"rotate(-28 48 48)\" stroke-opacity=\".5\"/><ellipse cx=\"48\" cy=\"48\" rx=\"40\" ry=\"15\" transform=\"rotate(32 48 48)\" stroke-opacity=\".5\"/><circle cx=\"48\" cy=\"48\" r=\"31\" stroke-opacity=\".55\"/><circle cx=\"88\" cy=\"48\" r=\"3.6\" fill=\"#fff\" fill-opacity=\".8\"/><circle cx=\"8\" cy=\"48\" r=\"2.6\" fill=\"#fff\" fill-opacity=\".65\"/><circle cx=\"48\" cy=\"48\" r=\"17\" fill=\"#fff\" fill-opacity=\".14\"/><rect x=\"39.5\" y=\"41\" width=\"17\" height=\"13\" rx=\"4\" stroke-width=\"1.8\"/><path d=\"M48 37.5v3.5\" stroke-width=\"1.8\"/><circle cx=\"44.5\" cy=\"47.5\" r=\"1.5\" fill=\"#fff\" stroke=\"none\"/><circle cx=\"51.5\" cy=\"47.5\" r=\"1.5\" fill=\"#fff\" stroke=\"none\"/></svg>"
+        }
+      ];
+      const by=new Map(items.map(i=>[i.id,i])), cache=new Map();
+      const PartMotion = (() => {
+        const tau=2*Math.PI, fract=x=>x-Math.floor(x), wave=x=>(1-Math.cos(tau*x))/2;
+        const labels={inject:'箭头向纸张送入',terminal:'终端光标明灭',write:'笔尖书写',read:'末行扫读',diff:'增删标记交替',todo:'勾选依次点亮',globe:'经线转动',brain:'神经节点点亮',wait:'等待环与三点',quill:'羽笔书写'};
+        function prepare(it){
+          const root=new DOMParser().parseFromString(it.svg,'image/svg+xml').documentElement, groups=new Map();
+          function append(tag,el){if(!groups.has(tag))groups.set(tag,root.cloneNode(false));groups.get(tag).append(el)}
+          Array.from(root.children).forEach((original,i)=>{const el=original.cloneNode(true),id=it.id;let tag='static';
+            if(id==='inject'&&el.hasAttribute('d')){const d=el.getAttribute('d'),k=d.indexOf('M3 37');if(k>=0){const arrow=el.cloneNode(true);el.setAttribute('d',d.slice(0,k));arrow.setAttribute('d',d.slice(k));append('static',el);append('arrow',arrow);return}}
+            if(id==='terminal'&&i===2)tag='blink';
+            else if(id==='write'&&i===2||id==='quill')tag='pen';
+            else if(id==='read'&&i===4)tag='scan';
+            else if(id==='diff')tag=i<2?'plus':'minus';
+            else if(id==='todo'&&(i===0||i===2))tag=i===0?'check1':'check2';
+            else if(id==='globe'&&i>=2)tag='meridian';
+            else if(id==='brain'&&el.localName==='circle')tag='neuron';
+            else if(id==='brain'&&el.localName==='line')tag='synapse';
+            else if(id==='wait')tag=i<2?'ring'+i:'dot'+(i-2);
+            else if(['agent-active','agent-wait','agent-send'].includes(id)&&[4,5].includes(i))tag=i===4?'sat1':'sat2';
+            else if(['agent-done','agent-failed','agent-incoming','stop'].includes(id))tag='static';
+            else if(id==='search')tag='look';
+            else if(!['inject','terminal','write','read','todo','globe','brain','agent-active','agent-wait','agent-send'].includes(id))tag='glint';
+            append(tag,el);
+          });const layers=[...groups].map(([tag,g])=>({tag,svg:new XMLSerializer().serializeToString(g)}));const tags=layers.map(l=>l.tag);
+          return {layers,label:labels[it.id]||(tags.includes('sat1')?'轨道卫星转动':tags.includes('look')?'探查移动':tags.includes('glint')?'轮廓局部掠光':'稳定状态')}
+        }
+        function pose(id,tag,x,y,t,seed){if(tag==='static')return [x,y,1];let alpha=1;
+          if(tag==='arrow'){let p=fract(t/1.6),u=Math.min(1,p/.7),e=u*u*(3-2*u);x-=.219*(1-e);alpha=Math.min(1,p/.25)*Math.min(1,(1-p)/.11)}
+          else if(tag==='blink')alpha=.25+.75*wave(t/1.2);
+          else if(tag==='pen'){x+=.064*Math.sin(t*tau/1.8);y-=.082*wave(t/1.8)}
+          else if(tag==='scan')x+=.117*Math.sin(t*tau/2.2);
+          else if(tag==='plus'||tag==='minus'){const e=wave(t/2.7+(tag==='plus'?0:.5));alpha=.46+.54*e;y+=.045*(1-e)}
+          else if(tag.startsWith('check')){const e=wave(t/2.2+(tag==='check1'?0:.17));alpha=.45+.55*e;x-=.058*(1-e)}
+          else if(tag==='meridian')x*=1-.48*wave(t/2.8);
+          else if(tag==='neuron'||tag==='synapse')alpha=.30+.70*wave(t/1.8+y*.9+x*.5);
+          else if(tag.startsWith('ring')){const e=fract(t/2.4+(tag==='ring0'?0:.5)),s=.65+.62*e;x*=s;y*=s;alpha=Math.sin(e*Math.PI)*.85}
+          else if(tag.startsWith('dot')){const e=wave(t/1.2-Number(tag.slice(3))*.125);y-=.065*e;alpha=.5+.5*e}
+          else if(tag==='sat1'||tag==='sat2'){const a=t*tau/(tag==='sat1'?2.8:-4.6),c=Math.cos(a),s=Math.sin(a),xx=x;x=xx*c-y*s;y=xx*s+y*c}
+          else if(tag==='look'){x+=.07*Math.sin(t*tau/2.4);y-=.05*wave(t/2.4)}
+          else if(tag==='glint'){const d=Math.abs(fract(t/2.8-(x+y+2)/4)-.5);alpha=.64+.36*Math.exp(-d*d*110)}
+          return [x,y,alpha];
+        }return {prepare,pose};
+      })();
+      const FineStyle = (() => {
+        'use strict';
+        // only the settled states override it for explicit success/failure semantics.
+        // Columns: light body, light glint, dark body, dark glint (sRGB hex).
+        const colors = new Map(Object.entries({
+          terminal:         '146544 118054 57d995 a5f4c6',
+          write:            '2454a6 3772c0 72a8ff bedaff',
+          diff:             '854c09 a76813 eeb052 ffd79a',
+          read:             '0d645f 127d75 50cabe a4eee2',
+          image:            '12656e 117f85 67cfd4 b3f3ed',
+          search:           '633d9e 8056b4 b195f1 ddc6ff',
+          globe:            '155c94 247bad 6ab9ee b2e1ff',
+          doc:              '166350 27826d 65c9a9 abe9d0',
+          agent:            '58419f 795cb7 a693ee d8c8ff',
+          stop:             'a0294a ba4865 f58b9c ffc3cd',
+          list:             '5d498a 79629e b4a2dc ded0f5',
+          todo:             '356820 518134 8bd36d c5efaa',
+          goal:             'a02f58 b74d74 eb8aa9 f8c4d8',
+          sparkle:          '993771 b05787 e58cba fac4e1',
+          book:             '26645b 387e70 76c5b6 afe7d8',
+          flow:             '744195 9259aa c395dd e8c8f5',
+          package:          '91521c a76727 ecab66 ffce99',
+          folder:           '22695f 378677 63ceba b7eee1',
+          calendar:         '795a0d 946e1e dec064 f6df9b',
+          cpu:              '465e75 637a90 9cb4cb d2e0ef',
+          memory:           '704681 8e639a c8a1ce ebd2ef',
+          plug:             '475f67 637d84 95b4bc cde1e3',
+          cube:             '515d6a 687988 aab6c4 d9e2eb',
+          brain:            '394fa8 586ec4 91a4ff c8d1ff',
+          wait:             '586271 707d8d acb8c9 d9e3ee',
+          quill:            '315b9a 497bb6 82b1ef c5dfff',
+          inject:           '006875 15818b 4dcfdd a2f0f4',
+          'agent-active':   '6737a5 8554bf ba92fc e4c9ff',
+          'agent-incoming': '76409d 965caf c999e8 eccffa',
+          'agent-done':     '176634 218047 64dc85 abf4b8',
+          'agent-failed':   'a42c32 bd4446 ff7979 ffb6ae',
+          'agent-wait':     '675581 827097 bcaace e5d7ef',
+          'agent-send':     '573daf 775bc4 a995ff d5c9ff'
+        }).map(([id, row]) => [id, row.split(' ').map(c => '#' + c)]));
+
+        function palette(it, light) {
+          const pair = colors.get(it.id);
+          if (!pair) throw new RangeError(`Unknown particle id: ${it.id}`);
+          const [body, glint] = pair.slice(light ? 0 : 2);
+          if (it.id === 'agent-done') return { body, glint, ring: light ? '#297d48' : '#49c874', mark: light ? '#095429' : '#a4ffb9' };
+          if (it.id === 'agent-failed') return { body, glint, ring: light ? '#af383b' : '#ef6566', mark: light ? '#8c1820' : '#ffc1bc' };
+          if (it.id === 'agent-incoming') return { body, glint, ring: light ? '#315a74' : '#64b9dc', mark: light ? '#0f4262' : '#b6ecff' };
+          return { body, glint, ring: body, mark: glint };
+        }
+
+        function prepare(it) {
+          const done = it.id === 'agent-done';
+          const failed = it.id === 'agent-failed';
+          const incoming = it.id === 'agent-incoming';
+          if (!done && !failed && !incoming) return PartMotion.prepare(it);
+          const root = new DOMParser().parseFromString(it.svg, 'image/svg+xml').documentElement;
+          const body = Array.from(root.children).map(el => new XMLSerializer().serializeToString(el)).join('');
+          const svg = inner => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
+          const cut = `<mask id="fine-hole-${it.id}" maskUnits="userSpaceOnUse" x="0" y="0" width="96" height="96"><rect width="96" height="96" fill="white"/><circle cx="74" cy="72" r="20" fill="black"/></mask>`;
+          const ring = incoming ? '<rect x="60" y="58" width="28" height="22" rx="3" stroke-width="2.6"/>' : '<circle cx="74" cy="72" r="15" stroke-width="2.6"/>';
+          const mark = incoming ? '<path d="M61.5 60.5 74 70l12.5-9.5M61.5 78.5 70 71.8M86.5 78.5 78 71.8" stroke-width="2.7"/>' : done ? '<path d="M66.8 72.2l4.4 4.4 9.2-10.2" stroke-width="4"/>' : '<path d="M68 66l12 12M80 66L68 78" stroke-width="3.7"/>';
+          return { layers: [{ tag: 'static', svg: svg(`<defs>${cut}</defs><g mask="url(#fine-hole-${it.id})">${body}</g>`) }, { tag: 'badge-ring', svg: svg(ring) }, { tag: 'badge-mark', svg: svg(mark) }], label: done ? '代理已完成' : failed ? '代理执行失败' : '代理来信' };
+        }
+        return { prepare, palette };
+      })();
+      const DenseParts = (() => {
+        'use strict';
+        // Indices identify original paths in the 16x16 assets. All unlisted paths stay still.
+        const plans = new Map(Object.entries({
+          image: ['画框内日光微升', {2:'sun'}], book: ['书页短横轻展', {2:'title-line'}],
+          doc: ['两行文字依次展开', {2:'text-a',3:'text-b'}], goal: ['靶心呼吸', {2:'bullseye'}],
+          cpu: ['芯片核心脉动', {1:'core'}], agent: ['机器人双眼轻眨', {2:'eyes',3:'eyes'}],
+          memory: ['存储层轻抬', {2:'stratum'}], flow: ['信号沿连线传到下一节点', {0:'source',1:'sink'}],
+          list: ['列表圆点依次点亮', {3:'bullet',4:'bullet',5:'bullet'}], sparkle: ['副星轻闪', {1:'star'}],
+          package: ['箱顶封带揭起再贴合', {1:'peel'}], calendar: ['装订环轻提', {2:'binding',3:'binding'}],
+          plug: ['双插针伸出再插回', {0:'prong',1:'prong'}], cube: ['立方体内棱折转', {1:'fold',2:'fold'}],
+          stop: ['停止方块收放', {1:'stop-core'}],
+          folder: ['文件夹上沿轻启', {0:'folder-lip'}]
+        }));
+        function prepare(item) {
+          const plan = plans.get(item.id);
+          if (!plan) {
+            const result = FineStyle.prepare(item);
+            const label={'agent-incoming':'来信信封折线轻启','agent-done':'勾尾轻提确认','agent-failed':'失败叉轻摇后停稳'}[item.id];
+            return label ? {...result,label} : result;
+          }
+          const [label, tags] = plan;
+          const root = new DOMParser().parseFromString(item.svg, 'image/svg+xml').documentElement;
+          const groups = new Map();
+          Array.from(root.children).forEach((child, i) => {
+            const tag = tags[i] || 'static';
+            if (!groups.has(tag)) groups.set(tag, root.cloneNode(false));
+            groups.get(tag).append(child.cloneNode(true));
+          });
+          if (item.id==='flow') {
+            const packet=document.createElementNS(root.namespaceURI,'circle');
+            packet.setAttribute('cx','3.5'); packet.setAttribute('cy','3.5'); packet.setAttribute('r','1.05');
+            packet.setAttribute('fill','#fff'); packet.setAttribute('stroke','none');
+            const layer=root.cloneNode(false); layer.append(packet); groups.set('flow-packet',layer);
+          }
+          const serializer = new XMLSerializer();
+          return {label, layers:Array.from(groups, ([tag, svg]) => ({tag, svg:serializer.serializeToString(svg)}))};
+        }
+        const wave = cycles => .5 - .5 * Math.cos(2*Math.PI*cycles);
+        // Normalized [-1,1] rest coordinates; time in seconds. Return absolute x,y,alpha.
+        function pose(id, tag, x, y, t, seed) {
+          switch (tag) {
+            case 'static': case 'badge-ring': return [x,y,1];
+            case 'badge-mark': {
+              if (id==='agent-done') {
+                // Follow the check from its short stroke into its upstroke, leaving it legible throughout.
+                const phase=t%3.6, along=Math.max(0,Math.min(1,(x-(66.8/48-1))/(14/48)));
+                const beat=wave(Math.min(1,Math.max(0,(phase-.40*along)/.75)));
+                return [x+.021*beat*along,y-.058*beat*along,1-.18*beat*(1-along)];
+              }
+              if (id==='agent-failed') {
+                // A short, damped head-shake of the cross, then a long quiet hold.
+                const u=Math.min(1,(t%3.5)/.8), shake=Math.sin(2*Math.PI*u)*Math.sin(Math.PI*u)*(1-.45*u);
+                return [x+.072*shake,y,1];
+              }
+              if (id !== 'agent-incoming') return [x,y,1];
+              // Lift the fold center; keep its left/right joins anchored.
+              const taper = Math.max(0, 1-Math.abs(x-(74/48-1))/(12.5/48));
+              return [x,y-.029*taper*wave(t/2.8),1];
+            }
+            case 'sun': { const u=wave(t/2.7); return [x+.022*u,y-.049*u,.82+.18*u]; }
+            case 'title-line': case 'text-a': case 'text-b': {
+              const u=wave(t/2.5-(tag==='text-b' ? .18 : 0));
+              return [-.25+(x+.25)*(1-.24*u),y,1-.15*u];
+            }
+            case 'stop-core': {
+              const beat=wave(t/1.9), s=1+.23*beat;
+              return [x*s,y*s,1-.11*beat];
+            }
+            case 'folder-lip': {
+              // The folder is one closed path: taper to zero at the hinge, side walls and base.
+              const tab=Math.max(0,1-((x+.37)/.43)**2)*Math.min(1,Math.max(0,(-.30-y)/.21));
+              const lift=wave(Math.min(1,(t%3.2)/1.65));
+              return [x,y-.11*tab*lift,1];
+            }
+            case 'bullseye': case 'core': {
+              const u=wave(t/(tag==='core' ? 1.9 : 2.6)), s=1+(tag==='core' ? .13 : .33)*u;
+              return [x*s,y*s,.79+.21*u];
+            }
+            case 'eyes': { const blink=wave(t/2.9)**22; return [x,.125+(y-.125)*(1-.71*blink),1-.14*blink]; }
+            case 'stratum': return [x,y-.072*Math.max(0,1-(x/.69)**2)*wave(t/2.6),1];
+            case 'flow-packet': {
+              const u=Math.min(1,(t%2.5)/1.85), d=18.6*u; let px,py;
+              if(d<4){px=3.5;py=3.5+d}
+              else if(d<7.14){const a=(d-4)/2;px=5.5-2*Math.cos(a);py=7.5+2*Math.sin(a)}
+              else if(d<12.14){px=5.5+d-7.14;py=9.5}
+              else if(d<15.28){const a=(d-12.14)/2;px=10.5+2*Math.sin(a);py=11.5-2*Math.cos(a)}
+              else {px=12.5;py=Math.min(12.5,11.5+d-15.28)}
+              return [x+(px-3.5)/8,y+(py-3.5)/8,.94];
+            }
+            case 'source': case 'sink': {
+              const src=tag==='source', c=(src?3.5:12.5)/8-1, pulse=wave(Math.min(1, Math.max(0,((t%2.5)-(src?0:1.55))/.68)));
+              return [c+(x-c)*(1+.24*pulse),c+(y-c)*(1+.24*pulse),.85+.15*pulse];
+            }
+            case 'prong': { const root=5/8-1;return [x,root+(y-root)*(1-.53*wave(t/1.7)),1]; }
+            case 'peel': { const w=Math.max(0,Math.min(1,(x-(5.2/8-1))/(5.5/8)));return [x-.054*w*wave(t/2.1),y-.23*w*w*wave(t/2.1),1]; }
+            case 'fold': { const w=Math.max(0,1-Math.max(Math.abs(x)/.69,Math.abs(y)/.775));return [x+.185*w*wave(t/2.15),y-.095*w*wave(t/2.15),1]; }
+            case 'bullet': return [x,y,.48+.52*wave(t/2.2-y*.55)];
+            case 'star': { const u=wave(t/2.4), s=1-.23*u; return [.5625+(x-.5625)*s,.625+(y-.625)*s,1-.23*u]; }
+            case 'binding': return [x,y-.035*wave(t/2.7),1];
+            case 'tape': case 'ridge': case 'contact': return [x,y,.68+.32*wave(t/2.3-.65*x-.35*y)];
+            default: return PartMotion.pose(id,tag,x,y,t,seed);
+          }
+        }
+        return {prepare,pose};
+      })();
+      const BANK=1450, BANKS=3, D=620;
+      const mix=(a,b,t)=>t===0?a:t===1?b:a+(b-a)*t, ease=t=>t*t*(3-2*t), clamp=t=>Math.max(0,Math.min(1,t)), badge=t=>t.startsWith('badge-'), uri=svg=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+      function rng(s){return ()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}}
+      const palettes=[new Map(),new Map()];
+      function pal(id,onLight){const table=palettes[+onLight];if(!table.has(id)){const base=FineStyle.palette(by.get(id),onLight);table.set(id,onLight?Object.fromEntries(Object.entries(base).map(([key,hex])=>[key,tint(hex,'#13232a',key==='glint'?.25:key==='ring'?.15:.20)])):base)}return table.get(id)}
+      function ink(tag,seed,p){return tag==='badge-mark'?p.mark:tag==='badge-ring'?p.ring:seed>.77?p.glint:p.body}
+      const rgbCache=new Map();function rgb(h){if(!rgbCache.has(h)){const v=parseInt(h.slice(1),16);rgbCache.set(h,[v>>16,(v>>8)&255,v&255])}return rgbCache.get(h)}function tint(x,y,t){if(x===y||t===1)return y;if(!t)return x;const a=rgb(x),b=rgb(y);return '#'+(0x1000000+((Math.round(mix(a[0],b[0],t))<<16)|(Math.round(mix(a[1],b[1],t))<<8)|Math.round(mix(a[2],b[2],t)))).toString(16).slice(1)}
+      async function cloud(id){if(cache.has(id))return cache.get(id);const task=(async()=>{const parts=DenseParts.prepare(by.get(id)),res=192,groups=[];for(const layer of parts.layers){const im=new Image();im.src=uri(layer.svg);await im.decode();const c=document.createElement('canvas');c.width=c.height=res;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,res,res);const raw=g.getImageData(0,0,res,res).data,cells=[],cum=[];let weight=0;for(let i=0;i<res*res;i++){const a=raw[i*4+3]/255;if(a<=.05)continue;weight+=a;cells.push(i);cum.push(weight)}if(!weight)throw Error('图层无像素：'+id+' / '+layer.tag);groups.push({tag:layer.tag,cells,cum,weight})}
+      const mark=groups.some(g=>g.tag==='badge-mark'),left=BANK-(mark?300:0),ordinary=groups.filter(g=>!badge(g.tag)),mass=ordinary.reduce((a,g)=>a+g.weight,0);let assigned=0;for(const g of groups){g.n=g.tag==='badge-mark'?165:g.tag==='badge-ring'?135:Math.floor(left*g.weight/mass);assigned+=g.n}ordinary[0].n+=BANK-assigned;
+      const points=[];for(let k=0;k<BANKS;k++){const r=rng(55913+items.indexOf(by.get(id))*117+k*92791),bank=[];for(const g of groups){let z=0;for(let j=0;j<g.n;j++){const w=(j+r())/g.n*g.weight;while(z+1<g.cum.length&&w>g.cum[z])z++;const cell=g.cells[z];bank.push({x:(cell%res+r())/res*2-1,y:(Math.floor(cell/res)+r())/res*2-1,seed:r(),a:1,tag:g.tag})}}for(let i=bank.length-1;i;i--){const j=Math.floor(r()*(i+1));[bank[i],bank[j]]=[bank[j],bank[i]]}points.push(...bank)}return{points,label:parts.label,motion:groups.some(g=>g.tag!=='static'&&g.tag!=='badge-ring')}})();cache.set(id,task);try{return await task}catch(e){cache.delete(id);throw e}}
+      // Balanced nearest-free lookup per bank: exact nearest remaining target, straight-line travel.
+      async function correspondence(from,to,valid){let sliceStart=performance.now();const inv=new Int32Array(to.length);for(let off=0;off<to.length;off+=BANK){function tree(ids,depth){if(!ids.length)return null;const axis=depth%2?'y':'x';ids.sort((i,j)=>to[i][axis]-to[j][axis]||i-j);const m=ids.length>>1;return{i:ids[m],axis,used:false,n:ids.length,l:tree(ids.slice(0,m),depth+1),r:tree(ids.slice(m+1),depth+1)}}const root=tree(Array.from({length:BANK},(_,i)=>i+off),0);for(let s=off;s<off+BANK;s++){if((s-off)%128===0){if(!valid())return null;if(performance.now()-sliceStart>3){await new Promise(r=>setTimeout(r,0));sliceStart=performance.now();if(!valid())return null;}}const p=from[s];let best=null,d=Infinity;function search(n){if(!n?.n)return;const q=to[n.i],dx=p.x-q.x,dy=p.y-q.y,ds=dx*dx+dy*dy;if(!n.used&&ds<d){d=ds;best=n}const v=n.axis==='x'?dx:dy;search(v<0?n.l:n.r);if(v*v<=d)search(v<0?n.r:n.l)}search(root);inv[best.i]=s;best.used=true;function consume(n){n.n--;if(n===best)return;const k=n.axis;consume(to[best.i][k]<to[n.i][k]||(to[best.i][k]===to[n.i][k]&&best.i<n.i)?n.l:n.r)}consume(root)}}return inv}
+      // The keyed Stage owns the rail markup; the unkeyed dock owns its canvas and last frame.
+      function particleId(item) {
+        switch (item.type) {
+          case 'think': return 'brain'; case 'reply': return 'quill'; case 'waiting': return 'wait';
+          case 'context': return 'inject'; case 'relay': return 'agent-incoming';
+          case 'agent-settled': return !item.source?.stopReason || item.source.stopReason === 'completed' ? 'agent-done' : 'agent-failed';
+          default: {
+            const f = familyOf(item.block);
+            if (f.view === 'wait') return 'agent-wait';
+            if (f.view === 'agent') return toolName(item.block) === 'send_message' ? 'agent-send' : 'agent-active';
+            return f.icon;
+          }
+        }
+      }
+      function RailParticles({ icon, activity }) {
+        const state = useRef(null), marker = useRef(null);
+        useLayoutEffect(() => {
+          const rail = marker.current?.parentElement?.querySelector('.tlv-card-side,.tlv-agent-side,.tlv-think-art');
+          if (!rail || !by.has(icon)) return;
+          const mount = rail.querySelector('.tlv-tile') || rail;
+          const native = mount.firstElementChild;
+          if (!native) return;
+          if (!state.current) {
+            const c = document.createElement('canvas');
+            c.className = 'tlv-particles'; c.setAttribute('aria-hidden','true');
+            state.current = { c, last: null };
+          }
+          const store = state.current, c = store.c, g = c.getContext('2d');
+          if (!g) return;
+          const forced = matchMedia('(forced-colors: active)'), reduced = matchMedia('(prefers-reduced-motion: reduce)');
+          const term = mount.closest('[data-term-theme]');
+          let light, active = false, dead = false, generation = 0, frame = 0, nowDrawn = -Infinity;
+          let from, inv, target, start = 0, delay = 0, w, h, d, base = null, lastLight, lastSize;
+          const colorsFor = [pal(icon,false),pal(icon,true)];
+          function cancel(){ cancelAnimationFrame(frame); frame=0; }
+          function fallback(){ c.remove(); native.classList.remove('tlv-particle-native'); mount.removeAttribute('data-particle-ready'); }
+          function draw(now) {
+            if (!active || !target) return;
+            const u = reduced.matches || !from ? 1 : ease(clamp((now-start)/D));
+            const elapsed = Math.max(0,(now-start-delay)/1000);
+            const b = reduced.matches ? 0 : ease(clamp(elapsed/.16));
+            const scale = Math.min(w,h)*.415, pts = target.points, out = store.last;
+            const blends = new Map();
+            const blend = (a,z) => { if (a===z || u===1) return z; if (!u) return a; const k=a+z; if(!blends.has(k))blends.set(k,tint(a,z,u));return blends.get(k); };
+            function point(ctx,i) {
+              const q=pts[i], v=q.seed, p=from && u<1 ? from[inv[i]] : null;
+              let x=q.x,y=q.y,a=1;
+              if(p){ x=mix(p.x,x,u); y=mix(p.y,y,u); a=mix(p.a,1,u); }
+              else if(b && q.tag!=='static' && q.tag!=='badge-ring') {
+                const pos=DenseParts.pose(icon,q.tag,x,y,elapsed,v); x=mix(x,pos[0],b);y=mix(y,pos[1],b);a=mix(1,pos[2],b);
+              }
+              const o=out[i];o.x=x;o.y=y;o.a=a;o.c=p?blend(p.c,q.c):q.c;o.l=p?blend(p.l,q.l):q.l;
+              ctx.fillStyle=light?o.l:o.c;
+              ctx.globalAlpha=clamp(a*(badge(q.tag)?.98:(light?.84+.15*v:.66+.33*v))*1.12);
+              ctx.beginPath();ctx.arc(w/2+x*scale,h/2+y*scale,(.010+.012*v)*scale*.55,0,Math.PI*2);ctx.fill();
+            }
+            g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);g.globalAlpha=1;
+            if(u===1 && target.fixed.length){
+              if(!base || light!==lastLight || lastSize!==c.width+':'+c.height){
+                base=document.createElement('canvas');base.width=c.width;base.height=c.height;
+                const bg=base.getContext('2d');bg.setTransform(d,0,0,d,0,0);
+                for(const i of target.fixed)point(bg,i);
+                lastLight=light;lastSize=c.width+':'+c.height;
+              }
+              g.drawImage(base,0,0,w,h); for(const i of target.moving)point(g,i);
+            }else{for(let i=0;i<pts.length;i++)point(g,i);}
+            g.globalAlpha=1;
+            if(c.dataset.formed!==String(u===1))c.dataset.formed=String(u===1);
+            if(u===1){from=null;inv=null;}
+          }
+          function tick(now){ frame=0; if(!active || !target)return;
+            if(now-nowDrawn>=1000/30-1){ draw(now);nowDrawn=now; }
+            if(!reduced.matches && (from || target.moving.length))frame=requestAnimationFrame(tick);
+          }
+          function repaint(){ if(!active || !target)return;cancel(); draw(performance.now());if(!reduced.matches && (from || target.moving.length))frame=requestAnimationFrame(tick); }
+          async function setup(version){
+            try {
+              const valid=()=>!dead && active && version===generation;
+              const next=await cloud(icon);if(!valid())return;
+              if(!next.fixed){next.fixed=[];next.moving=[];next.points.forEach((q,i)=>{
+                q.c=ink(q.tag,q.seed,colorsFor[0]);q.l=ink(q.tag,q.seed,colorsFor[1]);
+                (q.tag==='static'||q.tag==='badge-ring'?next.fixed:next.moving).push(i);
+              });}
+              const prev=store.last;
+              const match=prev && store.icon!==icon && !reduced.matches ? await correspondence(prev,next.points,valid) : null;
+              if(!valid())return;
+              from=match?prev:null;inv=match;target=next;delay=from?D:0;start=performance.now();base=null;
+              store.last=next.points.map(()=>({x:0,y:0,a:1,c:'',l:''}));store.icon=icon;
+              c.dataset.icon=icon;c.dataset.points=String(next.points.length);
+              mount.insertBefore(c,native);mount.setAttribute('data-particle-ready','');native.classList.add('tlv-particle-native');
+              measure();repaint();
+            }catch{if(!dead && version===generation){target=null;fallback();}}
+          }
+          function measure(){
+            if(!target || c.parentNode!==mount)return;
+            const r=c.getBoundingClientRect(); w=r.width;h=r.height;d=Math.min(2,window.devicePixelRatio||1);
+            const cw=Math.max(1,Math.round(w*d)),ch=Math.max(1,Math.round(h*d));
+            if(c.width!==cw)c.width=cw;if(c.height!==ch)c.height=ch;
+          }
+          function sync(){
+            if(dead)return;
+            light=term?term.dataset.termTheme==='light':!hostIsDark();
+            const visible=!document.hidden && !forced.matches && !!rail.getClientRects().length;
+            if(visible!==active){active=visible;++generation;cancel();if(!active){fallback();target=null;return;}setup(generation);return;}
+            if(active && target){measure();repaint();}
+          }
+          const resize=new ResizeObserver(sync);resize.observe(rail);resize.observe(mount);
+          const appearance=new MutationObserver(sync);appearance.observe(document.body,{attributes:true,attributeFilter:['data-ds-dark-theme']});
+          if(term)appearance.observe(term,{attributes:true,attributeFilter:['data-term-theme']});
+          document.addEventListener('visibilitychange',sync);forced.addEventListener('change',sync);reduced.addEventListener('change',sync);
+          sync();
+          return ()=>{dead=true;++generation;active=false;cancel();resize.disconnect();appearance.disconnect();document.removeEventListener('visibilitychange',sync);forced.removeEventListener('change',sync);reduced.removeEventListener('change',sync);fallback();};
+        },[icon,activity]);
+        return h('span',{hidden:true,ref:marker});
+      }
+
+      return {RailParticles, particleId};
+    })();
+
     function LiveDock(props) {
       const t = useT();
       const useConversation = props.useConversation;
@@ -2439,6 +2929,7 @@ window.__ModuleLoader__.load({
       const b = cur.type === 'tool' ? cur.block : null;
       const stage = h('div', { className: 'tlv-stage-host', style: rail.ratio == null ? undefined : { '--tlv-rail': `max(${RAIL_MIN_PX}px, ${rail.ratio}%)` }, 'data-rail-active': rail.active ? '' : undefined },
         h(Guard, { resetKey: cur.id }, h('div', { key: cur.id, className: 'tlv-swap' }, h(Stage, { item: cur, t, mode, setMode, sessionId: props.sessionId }))),
+        h(ParticleRail.RailParticles, { icon: ParticleRail.particleId(cur), activity: cur.id }),
         h(RailDivider, { rail, t }));
       return h('section', { className: 'tlv-root', 'data-collapsed': collapsed ? '' : undefined, 'data-resizing': resize.active ? '' : undefined,
         'aria-label': t('panel'), style: { '--tlv-h': height + 'px' } },
@@ -2668,18 +3159,16 @@ body:not([data-ds-dark-theme]) .tlv-tool-frame[data-term-theme=dark]{
 
 /* Diff */
 .tlv-diff{container:tlv-diff / inline-size}
-.tlv-diff-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;flex:none;min-height:34px;padding:2px 6px 2px 12px;border-bottom:.5px solid var(--dsw-alias-border-l1);font-size:12px;
-  background:color-mix(in srgb,var(--dsw-alias-label-primary) 4%,transparent)}
-.tlv-diff-meta{display:flex;align-items:center;gap:6px;min-width:0;overflow:auto;scrollbar-width:thin}
-.tlv-diff-meta .tlv-ed-name{flex:0 1 auto;min-width:min(8ch,65%)}
+.tlv-diff-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:6px;flex:none;min-height:30px;padding-right:6px;border-bottom:.5px solid var(--dsw-alias-border-l1);font-size:12px;
+  background:color-mix(in srgb,var(--dsw-alias-label-primary) 5%,transparent)}
+.tlv-diff-meta{display:flex;align-items:center;flex-wrap:wrap;gap:0 6px;min-width:0}
+.tlv-diff-meta>.tlv-ed-tab{min-width:0;min-height:29px}
+.tlv-diff-head>.tlv-seg{align-self:start;margin-block:2px}
 @container tlv-diff (max-width:440px){
-  .tlv-diff-head{align-items:start;gap:4px;padding:4px}
-  .tlv-diff-meta{flex-wrap:wrap;row-gap:2px}
-  .tlv-diff-meta .tlv-ed-name{flex:1 1 calc(100% - 24px)}
-  .tlv-diff-meta .tlv-ed-crumb-inline,.tlv-diff-meta .tlv-stat-bar{display:none}
+  .tlv-diff-head{gap:4px;padding-right:4px}
+  .tlv-diff-meta .tlv-stat-bar{display:none}
   .tlv-diff-head .tlv-seg button{padding-inline:6px}
 }
-.tlv-ed-crumb-inline{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--tlv-mono);font-size:11px;color:var(--dsw-alias-label-tertiary)}
 .tlv-stat{display:inline-flex;align-items:center;gap:6px;flex:none;font-family:var(--tlv-mono);font-size:11.5px;font-weight:600}
 .tlv-stat-add{color:var(--tlv-add)}.tlv-stat-del{color:var(--tlv-del)}
 .tlv-stat-bar{display:inline-flex;gap:1.5px}
@@ -2994,6 +3483,10 @@ body[data-ds-dark-theme] .tlv-card-side[data-rail]{--rail-ink:color-mix(in srgb,
 @keyframes tlv-rail-meridian{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.48)}}
 @keyframes tlv-rail-search{0%,75%,100%{transform:none}25%{transform:translate(2px,-1.5px)}50%{transform:translate(-1px,1.5px)}}
 @keyframes tlv-rail-beat{0%,70%,100%{transform:none;opacity:1}35%{transform:translateY(-1.5px);opacity:.75}}
+.tlv-root .tlv-particle-native{display:none!important}
+.tlv-root .tlv-particles{display:block;width:min(100%,var(--rail-art-size,clamp(48px,calc(var(--tlv-h) - 76px),76px)));height:auto;aspect-ratio:1;flex:none;pointer-events:none}
+.tlv-card-side .tlv-tile>.tlv-particles{width:100%;height:100%}
+.tlv-tile[data-particle-ready]::after{display:none}
 @keyframes tlv-rail-land{from{transform:translateY(-2px);opacity:.65}to{transform:none;opacity:1}}
 .tlv-card-id{flex:1;min-width:0}
 .tlv-card-kicker{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--tlv-acc)}

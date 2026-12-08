@@ -257,11 +257,12 @@ eq([t('termTheme.light'), t('termTheme.dark')], ['浅色', '深色'], 'terminal 
 // need the same single divider even though they do not render ToolRail.
 function hostParts(chat) {
   const dock = api.LiveDock({ useConversation: pick => pick({ views: new Map([['chat', chat]]) }), useSession: pick => pick({ running: true }) });
-  const parts = { grips: 0, stage: null };
+  const parts = { grips: 0, stage: null, particle: null };
   function visit(node) {
     if (Array.isArray(node)) { node.forEach(visit); return; }
     if (!node || typeof node !== 'object') return;
     if (node.props?.role === 'separator' && node.props['aria-orientation'] === 'vertical') parts.grips++;
+    if (node.props?.activity && node.props.icon) parts.particle = node.props.icon;
     if (node.type === api.Stage) parts.stage = node.props.item.type;
     if (typeof node.type === 'function' && !node.type.prototype?.render) visit(node.type({ ...node.props, children: node.children }));
     else visit(node.children);
@@ -272,9 +273,15 @@ function hostParts(chat) {
 for (const [kind, chat] of [ ['waiting', chatOf([])], ['tool', chatOf([toolNode(cmd, 3)])],
   ['context', chatOf([instr])], ['relay', chatOf([one])], ['agent-settled', chatOf([ctxNode])],
   ...[['think','reasoning'],['reply','text']].map(([kind, block]) => [kind, chatOf([], { partial: { turn:3, step:1, blocks:[{kind:block,text:'abcd'}] } })]) ]) {
-  eq(hostParts(chat), {grips:1, stage:kind}, `one shared dock divider on ${kind}`);
+  const icons = { waiting:'wait', tool:'terminal', context:'inject', relay:'agent-incoming', 'agent-settled':'agent-done', think:'brain', reply:'quill' };
+  eq(hostParts(chat), {grips:1, stage:kind, particle:icons[kind]}, `shared divider and particle identity on ${kind}`);
 }
-eq(hostParts(chatOf([toolNode(q, 3)], { runningCalls:[q] })), {grips:0, stage:null}, 'no divider when DSH owns the native question');
+const ended = { ...ctxNode, data:{ ...ctxNode.data, source:{ ...ctxNode.data.source, stopReason:'failed' } } };
+eq(hostParts(chatOf([ended])).particle, 'agent-failed', 'failed child uses the cross, not the success glyph');
+for (const [name, icon] of [['preview_operation','cube'], ['mcp__example__resources','plug'], ['working_directory','folder'], ['plugin_manager','package'], ['workflow','flow'], ['interrupt_agent','stop'], ['wait_agent','agent-wait'], ['send_message','agent-send']]) {
+  eq(hostParts(chatOf([toolNode(call('sample', name, {}, 1),3)])).particle, icon, `${name}: correct particle target`);
+}
+eq(hostParts(chatOf([toolNode(q, 3)], { runningCalls:[q] })), {grips:0, stage:null, particle:null}, 'no divider or particle when DSH owns the native question');
 // A whole run on one side shares one uninterrupted hatch, including wrapped lines.
 const uneven = result('split', 'edit', { file_path: 'a.ts', old_string: 'keep\none\ntwo\nthree\nanchor\nend', new_string: 'keep\nanchor\nfour\nfive\nend' }, 10, 20, 'ok');
 function diffNodes(mode) {
@@ -299,5 +306,20 @@ for (const mode of ['unified', 'split']) {
 eq(splitNodes.filter(n => n.props?.['data-t'] === 'void').map(n => n.children.length), [0, 0], 'one empty full-height cell per one-sided run');
 eq(splitNodes.filter(n => n.props?.className === 'tlv-split-lines').map(n => n.children.flat().length), [3, 2], 'adjacent deleted and added lines retain their individual text rows');
 eq(diffNodes('unified').filter(n => n.props?.className === 'tlv-dr').map(n => n.props['data-t']), ['=', '-', '-', '-', '=', '+', '+', '='], 'unified diff preserves individual lines and order');
+const readSingle = result('read-single', 'read', { file_path: 'notes.md' }, 1, 2, '(End of file - total 1 lines.)\n1: hello');
+const readSingleText = stageText({ type: 'tool', block: readSingle });
+eq((readSingleText.match(/notes\.md/g) || []).length, 1, 'read panel hides duplicate filename-only path row');
+const bareEdit = result('edit-single', 'edit', { file_path: 'notes.md', old_string:'one', new_string:'two' }, 1, 2, 'ok');
+eq((stageText({ type:'tool', block:bareEdit }).match(/notes\.md/g) || []).length, 1, 'edit header renders a bare filename only once');
+const diffLongPath = deepPath;
+const diffLong = result('diff-long', 'edit', { file_path: diffLongPath, old_string: 'one', new_string: 'two' }, 1, 2, 'ok');
+const diffLongText = stageText({ type: 'tool', block: diffLong });
+eq(diffLongText.includes(diffLongPath), true, 'diff tab keeps original directory path');
+eq(diffLongText.includes('…' + diffLongPath.slice(-47)), false, 'diff tab does not use shortPath');
+const patchSingle = result('patch-single', 'apply_patch', { input: '*** Begin Patch\n*** Update File: src/one.js\n@@\n-old\n+new\n*** End Patch' }, 1, 2, 'ok');
+eq(stageText({ type: 'tool', block: patchSingle }).includes('src/one.js'), true, 'single-file patch keeps original path');
+const patchMulti = result('patch-multi', 'apply_patch', { input: '*** Begin Patch\n*** Update File: a.js\n@@\n-old\n+new\n*** Update File: b.md\n@@\n-old\n+new\n*** End Patch' }, 1, 2, 'ok');
+eq(stageText({ type: 'tool', block: patchMulti }).includes('a.js, b.md'), true, 'multi-file patch keeps file list label');
+
 console.log(fail ? `${fail} FAILED` : 'ALL PASSED');
 process.exit(fail ? 1 : 0);

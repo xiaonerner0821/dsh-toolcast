@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0 — 2026-12-08
+
+- The left rail uses dense, fine particles that travel directly to the next activity's icon. After each transition, individual parts move: the stop square pulses, the MCP pins retract, and a signal travels between workflow nodes.
+- Incoming agent messages, completions and failures have distinct envelope, check and cross badges. Particle colors follow the surface behind the icon, including a terminal set to the opposite theme from DSH.
+- Read and diff panels use matching file tabs. A bare filename appears only once in the panel toolbar; paths with directories remain available in full.
+- Re-recorded the README video, GIF and panel screenshots with this release.
+
 ## 1.2.7 — 2026-12-07
 
 - The read panel now shows the complete file path instead of dropping leading directories after 70 characters. Paths wrap when space is tight; very long paths scroll within the header so the file contents stay visible.
