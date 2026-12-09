@@ -2646,10 +2646,10 @@ window.__ModuleLoader__.load({
           const root = new DOMParser().parseFromString(it.svg, 'image/svg+xml').documentElement;
           const body = Array.from(root.children).map(el => new XMLSerializer().serializeToString(el)).join('');
           const svg = inner => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
-          const cut = `<mask id="fine-hole-${it.id}" maskUnits="userSpaceOnUse" x="0" y="0" width="96" height="96"><rect width="96" height="96" fill="white"/><circle cx="74" cy="72" r="20" fill="black"/></mask>`;
+          const cutout = [74,72,20];
           const ring = incoming ? '<rect x="60" y="58" width="28" height="22" rx="3" stroke-width="2.6"/>' : '<circle cx="74" cy="72" r="15" stroke-width="2.6"/>';
           const mark = incoming ? '<path d="M61.5 60.5 74 70l12.5-9.5M61.5 78.5 70 71.8M86.5 78.5 78 71.8" stroke-width="2.7"/>' : done ? '<path d="M66.8 72.2l4.4 4.4 9.2-10.2" stroke-width="4"/>' : '<path d="M68 66l12 12M80 66L68 78" stroke-width="3.7"/>';
-          return { layers: [{ tag: 'static', svg: svg(`<defs>${cut}</defs><g mask="url(#fine-hole-${it.id})">${body}</g>`) }, { tag: 'badge-ring', svg: svg(ring) }, { tag: 'badge-mark', svg: svg(mark) }], label: done ? '代理已完成' : failed ? '代理执行失败' : '代理来信' };
+          return { layers: [{ tag: 'static', cutout, svg: svg(body) }, { tag: 'badge-ring', svg: svg(ring) }, { tag: 'badge-mark', svg: svg(mark) }], label: done ? '代理已完成' : failed ? '代理执行失败' : '代理来信' };
         }
         return { prepare, palette };
       })();
@@ -2766,9 +2766,44 @@ window.__ModuleLoader__.load({
       function pal(id,onLight){const table=palettes[+onLight];if(!table.has(id)){const base=FineStyle.palette(by.get(id),onLight);table.set(id,onLight?Object.fromEntries(Object.entries(base).map(([key,hex])=>[key,tint(hex,'#13232a',key==='glint'?.25:key==='ring'?.15:.20)])):base)}return table.get(id)}
       function ink(tag,seed,p){return tag==='badge-mark'?p.mark:tag==='badge-ring'?p.ring:seed>.77?p.glint:p.body}
       const rgbCache=new Map();function rgb(h){if(!rgbCache.has(h)){const v=parseInt(h.slice(1),16);rgbCache.set(h,[v>>16,(v>>8)&255,v&255])}return rgbCache.get(h)}function tint(x,y,t){if(x===y||t===1)return y;if(!t)return x;const a=rgb(x),b=rgb(y);return '#'+(0x1000000+((Math.round(mix(a[0],b[0],t))<<16)|(Math.round(mix(a[1],b[1],t))<<8)|Math.round(mix(a[2],b[2],t)))).toString(16).slice(1)}
-      async function cloud(id){if(cache.has(id))return cache.get(id);const task=(async()=>{const parts=DenseParts.prepare(by.get(id)),res=192,groups=[];for(const layer of parts.layers){const im=new Image();im.src=uri(layer.svg);await im.decode();const c=document.createElement('canvas');c.width=c.height=res;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,res,res);const raw=g.getImageData(0,0,res,res).data,cells=[],cum=[];let weight=0;for(let i=0;i<res*res;i++){const a=raw[i*4+3]/255;if(a<=.05)continue;weight+=a;cells.push(i);cum.push(weight)}if(!weight)throw Error('图层无像素：'+id+' / '+layer.tag);groups.push({tag:layer.tag,cells,cum,weight})}
+      // Our bundled artwork uses only these primitives. Rasterize them locally before
+      // first paint instead of round-tripping each SVG layer through Image.decode().
+      function layerPixels(layer,res) {
+        const root = new DOMParser().parseFromString(layer.svg,'image/svg+xml').documentElement;
+        const [left,top,width,height] = root.getAttribute('viewBox').split(/\s+/).map(Number);
+        const canvas = document.createElement('canvas'); canvas.width=canvas.height=res;
+        const g = canvas.getContext('2d',{willReadFrequently:true});
+        g.setTransform(res/width,0,0,res/height,-left*res/width,-top*res/height);
+        function paint(el, parent) {
+          const style = Object.create(parent);
+          for(const key of ['stroke','fill','stroke-width','stroke-opacity','fill-opacity','stroke-linecap','stroke-linejoin']) {
+            if(el.hasAttribute(key)) style[key]=el.getAttribute(key);
+          }
+          const n = key => Number(el.getAttribute(key));
+          g.save();
+          const rot=el.getAttribute('transform');
+          if(rot){const [a,cx=0,cy=0]=rot.match(/[-\d.]+/g).map(Number);g.translate(cx,cy);g.rotate(a*Math.PI/180);g.translate(-cx,-cy);}
+          let p=new Path2D();
+          switch(el.localName){
+            case 'g': case 'svg': for(const child of el.children)paint(child,style);g.restore();return;
+            case 'path': p=new Path2D(el.getAttribute('d'));break;
+            case 'rect': p.roundRect(n('x'),n('y'),n('width'),n('height'),n('rx'));break;
+            case 'line': p.moveTo(n('x1'),n('y1'));p.lineTo(n('x2'),n('y2'));break;
+            case 'ellipse': p.ellipse(n('cx'),n('cy'),n('rx'),n('ry'),0,0,Math.PI*2);break;
+            case 'circle': p.arc(n('cx'),n('cy'),n('r'),0,Math.PI*2);break;
+            default: throw Error('Unsupported particle artwork: '+el.localName);
+          }
+          if(style.fill!=='none'){g.globalAlpha=Number(style['fill-opacity']);g.fill(p);}
+          if(style.stroke!=='none'){g.globalAlpha=Number(style['stroke-opacity']);g.lineWidth=Number(style['stroke-width']);g.lineCap=style['stroke-linecap'];g.lineJoin=style['stroke-linejoin'];g.stroke(p);}
+          g.restore();
+        }
+        paint(root, {fill:'black',stroke:'none','stroke-width':1,'fill-opacity':1,'stroke-opacity':1,'stroke-linecap':'butt','stroke-linejoin':'miter'});
+        if(layer.cutout){g.globalCompositeOperation='destination-out';g.beginPath();g.arc(...layer.cutout,0,Math.PI*2);g.fill();}
+        return g.getImageData(0,0,res,res).data;
+      }
+      function cloud(id){if(cache.has(id))return cache.get(id);const parts=DenseParts.prepare(by.get(id)),res=192,groups=[];for(const layer of parts.layers){const raw=layerPixels(layer,res),cells=[],cum=[];let weight=0;for(let i=0;i<res*res;i++){const a=raw[i*4+3]/255;if(a<=.05)continue;weight+=a;cells.push(i);cum.push(weight)}if(!weight)throw Error('图层无像素：'+id+' / '+layer.tag);groups.push({tag:layer.tag,cells,cum,weight})}
       const mark=groups.some(g=>g.tag==='badge-mark'),left=BANK-(mark?300:0),ordinary=groups.filter(g=>!badge(g.tag)),mass=ordinary.reduce((a,g)=>a+g.weight,0);let assigned=0;for(const g of groups){g.n=g.tag==='badge-mark'?165:g.tag==='badge-ring'?135:Math.floor(left*g.weight/mass);assigned+=g.n}ordinary[0].n+=BANK-assigned;
-      const points=[];for(let k=0;k<BANKS;k++){const r=rng(55913+items.indexOf(by.get(id))*117+k*92791),bank=[];for(const g of groups){let z=0;for(let j=0;j<g.n;j++){const w=(j+r())/g.n*g.weight;while(z+1<g.cum.length&&w>g.cum[z])z++;const cell=g.cells[z];bank.push({x:(cell%res+r())/res*2-1,y:(Math.floor(cell/res)+r())/res*2-1,seed:r(),a:1,tag:g.tag})}}for(let i=bank.length-1;i;i--){const j=Math.floor(r()*(i+1));[bank[i],bank[j]]=[bank[j],bank[i]]}points.push(...bank)}return{points,label:parts.label,motion:groups.some(g=>g.tag!=='static'&&g.tag!=='badge-ring')}})();cache.set(id,task);try{return await task}catch(e){cache.delete(id);throw e}}
+      const points=[];for(let k=0;k<BANKS;k++){const r=rng(55913+items.indexOf(by.get(id))*117+k*92791),bank=[];for(const g of groups){let z=0;for(let j=0;j<g.n;j++){const w=(j+r())/g.n*g.weight;while(z+1<g.cum.length&&w>g.cum[z])z++;const cell=g.cells[z];bank.push({x:(cell%res+r())/res*2-1,y:(Math.floor(cell/res)+r())/res*2-1,seed:r(),a:1,tag:g.tag})}}for(let i=bank.length-1;i;i--){const j=Math.floor(r()*(i+1));[bank[i],bank[j]]=[bank[j],bank[i]]}points.push(...bank)}const cloudData={points,label:parts.label,motion:groups.some(g=>g.tag!=='static'&&g.tag!=='badge-ring')};cache.set(id,cloudData);return cloudData;}
       // Balanced nearest-free lookup per bank: exact nearest remaining target, straight-line travel.
       async function correspondence(from,to,valid){let sliceStart=performance.now();const inv=new Int32Array(to.length);for(let off=0;off<to.length;off+=BANK){function tree(ids,depth){if(!ids.length)return null;const axis=depth%2?'y':'x';ids.sort((i,j)=>to[i][axis]-to[j][axis]||i-j);const m=ids.length>>1;return{i:ids[m],axis,used:false,n:ids.length,l:tree(ids.slice(0,m),depth+1),r:tree(ids.slice(m+1),depth+1)}}const root=tree(Array.from({length:BANK},(_,i)=>i+off),0);for(let s=off;s<off+BANK;s++){if((s-off)%128===0){if(!valid())return null;if(performance.now()-sliceStart>3){await new Promise(r=>setTimeout(r,0));sliceStart=performance.now();if(!valid())return null;}}const p=from[s];let best=null,d=Infinity;function search(n){if(!n?.n)return;const q=to[n.i],dx=p.x-q.x,dy=p.y-q.y,ds=dx*dx+dy*dy;if(!n.used&&ds<d){d=ds;best=n}const v=n.axis==='x'?dx:dy;search(v<0?n.l:n.r);if(v*v<=d)search(v<0?n.r:n.l)}search(root);inv[best.i]=s;best.used=true;function consume(n){n.n--;if(n===best)return;const k=n.axis;consume(to[best.i][k]<to[n.i][k]||(to[best.i][k]===to[n.i][k]&&best.i<n.i)?n.l:n.r)}consume(root)}}return inv}
       // The keyed Stage owns the rail markup; the unkeyed dock owns its canvas and last frame.
@@ -2849,7 +2884,12 @@ window.__ModuleLoader__.load({
           async function setup(version){
             try {
               const valid=()=>!dead && active && version===generation;
-              const next=await cloud(icon);if(!valid())return;
+              // Keep the current particle bitmap on screen while matching the new target.
+              if(store.last){
+                mount.insertBefore(c,native); native.classList.add('tlv-particle-native');
+                mount.setAttribute('data-particle-ready',''); c.dataset.formed='false';
+              }
+              const next=cloud(icon);if(!valid())return;
               if(!next.fixed){next.fixed=[];next.moving=[];next.points.forEach((q,i)=>{
                 q.c=ink(q.tag,q.seed,colorsFor[0]);q.l=ink(q.tag,q.seed,colorsFor[1]);
                 (q.tag==='static'||q.tag==='badge-ring'?next.fixed:next.moving).push(i);

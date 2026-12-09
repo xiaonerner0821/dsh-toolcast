@@ -69,15 +69,22 @@ async function main() {
   });
   const cdp=await p.context().newCDPSession(p);let n=0;const renders=[];
   const raw=async clip=>Buffer.from((await cdp.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false,fromSurface:true,...(clip?{clip:{...clip,scale:1}}:{})})).data,'base64');
+  const particleFrame = () => p.evaluate(() => {
+   const rail=document.querySelector('.tlv-stage :is(.tlv-card-side,.tlv-agent-side,.tlv-think-art)');
+   const c=rail?.querySelector('canvas.tlv-particles'), fallback=rail?.querySelector('.tlv-particle-native');
+   if (!c || !fallback || getComputedStyle(fallback).display!=='none' || !c.getBoundingClientRect().width) return false;
+   return c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3 && v>32);
+  });
   for(let i=0;i<chapters.length;i++){
    const [id,label,icon]=chapters[i];await p.evaluate(v=>showScene(...v),[id,label,i+1,chapters.length]);
-   if(i===0){await p.clock.runFor(900);await p.waitForSelector(`.tlv-particles[data-icon="${icon}"]`,{timeout:10000})}
+   if(i===0){assert(await particleFrame(),'cold mount exposed the fallback or an empty canvas');await p.clock.runFor(900);await p.waitForSelector(`.tlv-particles[data-icon="${icon}"]`,{timeout:10000})}
    if(id==='terminal-dark'){await p.locator('.tlv-term-switch button:last-child').evaluate(el=>el.click())}
    if(id==='image-hover'){await p.locator('.tlv-photo.has-img').hover({force:true});}
    const frameCount=id==='diff'?54:36;
    for(let k=0;k<frameCount;k++){
     if(id==='diff'&&k===28)await p.locator('.tlv-diff-head .tlv-seg button:last-child').evaluate(el=>el.click());
     await p.clock.runFor(k%2?63:62);
+    assert(await particleFrame(), `${id}: fallback or empty canvas on frame ${k}`);
     fs.writeFileSync(path.join(frames,`${String(n++).padStart(5,'0')}.png`),await raw());
    }
    const canvas=p.locator(`.tlv-particles[data-icon="${icon}"][data-formed="true"]`);assert.equal(await canvas.count(),1,id+' did not form '+icon+' / '+await p.locator('.tlv-head-title').textContent());

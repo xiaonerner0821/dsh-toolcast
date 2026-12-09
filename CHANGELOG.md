@@ -1,6 +1,8 @@
 # Changelog
 
-## 1.3.0 — 2026-12-08
+## 1.3.0 — 2026-12-09
+
+- Particle icons appear on the first paint. When switching tools, the previous particle frame stays visible while the next shape is matched.
 
 - The left rail uses dense, fine particles that travel directly to the next activity's icon. After each transition, individual parts move: the stop square pulses, the MCP pins retract, and a signal travels between workflow nodes.
 - Incoming agent messages, completions and failures have distinct envelope, check and cross badges. Particle colors follow the surface behind the icon, including a terminal set to the opposite theme from DSH.
