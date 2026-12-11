@@ -58,7 +58,7 @@
 - **时间轴**：头部列出本轮调用并始终停在最新一格，点击可回看，「回到最新」恢复跟随。
 - **高度可拖动**：拖动面板上边缘即可调高或调低，面板越高显示的行数越多；双击上边缘恢复默认，聚焦后也可用上下方向键调整，高度会被记住。
 - **分栏可拖动**：宽屏下，从任意实况面板拖动竖向分隔条，其他面板会沿用同一比例，刷新后也会保留。双击或按 Home 可恢复默认宽度。面板宽度不超过 540px 时隐藏左栏和分隔条，拉宽后恢复。
-- **终端配色**：点击运行命令右上角的浅色或深色按钮即可切换，不使用下拉框。未手动选择时沿用 DSH 当前外观；手动选择只影响终端，并在此浏览器中记住。
+- **终端配色**：运行命令右上角提供“跟随、浅色、深色”三种模式。默认跟随 DSH 当前的实际明暗方案，也会继承 dsh-hanmo 注册的主题色。选择浅色或深色后只覆盖终端面板，并在此浏览器中记住；再次选择“跟随”即可恢复同步。
 - **加载技能**：技能卡也保留左侧图标和状态栏；窄容器下与其他工具一样隐藏左栏、正文占满。
 - **图片预览**：鼠标停在图片缩略图上，窗口正中显示放大的图片，鼠标移开立即消失。
 - **不打扰**：可折叠，AI 回复结束后自动隐藏；在面板内滚动不会让对话流停止自动滚到底部。
@@ -73,18 +73,18 @@
 dsh plugin --profile web add dsh-toolcast
 ```
 
-要固定版本就用 `dsh plugin --profile web add dsh-toolcast@1.3.0`。
+要固定版本就用 `dsh plugin --profile web add dsh-toolcast@1.4.0`。
 
 或者从 GitHub 安装（固定到发布标签）：
 
 ```sh
-dsh plugin --profile web add github:xiaonerner0821/dsh-toolcast#v1.3.0
+dsh plugin --profile web add github:xiaonerner0821/dsh-toolcast#v1.4.0
 ```
 
 也可以直接安装 [最新 Release](https://github.com/xiaonerner0821/dsh-toolcast/releases/latest) 附带的打包文件：
 
 ```sh
-dsh plugin --profile web add https://github.com/xiaonerner0821/dsh-toolcast/releases/download/v1.3.0/dsh-toolcast-1.3.0.tgz
+dsh plugin --profile web add https://github.com/xiaonerner0821/dsh-toolcast/releases/download/v1.4.0/dsh-toolcast-1.4.0.tgz
 ```
 
 `web` 换成你的配置名。也可以在 Web 界面打开 **插件 → 添加插件**，填包名 `dsh-toolcast`、上面任一安装源，或选择本地目录。本插件没有依赖，也没有安装脚本。

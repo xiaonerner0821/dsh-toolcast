@@ -58,7 +58,7 @@ Questions to the user (`ask_user_question`, `a2ui_ask`) keep DSH's own panel; To
 - **Timeline.** The header lists this turn's calls and stays scrolled to the newest. Click a tick to revisit a call, **Follow latest** to resume.
 - **Resizable.** Drag the panel's top edge to make it taller or shorter; the panes show more lines as it grows. Double-click the edge to restore the default, or focus it and use the arrow keys. The height is remembered.
 - **Adjustable split.** Drag the divider in any wide panel. All panels share the same proportion, including after a refresh. Double-click or press Home to restore the default width. At a panel width of 540px or less, the rail and divider hide until there is room again.
-- **Terminal theme.** Click the Light or Dark button in the command toolbar to switch directly, without a dropdown. Until you choose, the terminal uses DSH’s current appearance. A manual choice is remembered in this browser and only affects terminal panels.
+- **Terminal theme.** The command toolbar offers Follow, Light and Dark. Follow is the default, tracks DSH's resolved visual color scheme, and inherits colors registered by dsh-hanmo. Light or Dark overrides only the terminal panel and is remembered in this browser; choose Follow again to resume synchronization.
 - **Loaded skills.** Skill cards keep the same left icon/status rail as other tool cards, and hide it at the narrow container breakpoint so the content can use the full width.
 - **Image preview.** Hover an image thumbnail to see it enlarged in the middle of the window; it closes as soon as the pointer leaves.
 - **Stays out of the way.** The panel is collapsible, hides when the reply finishes, and never makes the transcript stop following its newest message when you scroll inside a panel.
@@ -73,18 +73,18 @@ From npm (recommended):
 dsh plugin --profile web add dsh-toolcast
 ```
 
-Pin a version instead with `dsh plugin --profile web add dsh-toolcast@1.3.0`.
+Pin a version instead with `dsh plugin --profile web add dsh-toolcast@1.4.0`.
 
 From GitHub (pinned to the release tag):
 
 ```sh
-dsh plugin --profile web add github:xiaonerner0821/dsh-toolcast#v1.3.0
+dsh plugin --profile web add github:xiaonerner0821/dsh-toolcast#v1.4.0
 ```
 
-Or download `dsh-toolcast-1.3.0.tgz` from the [latest release](https://github.com/xiaonerner0821/dsh-toolcast/releases/latest) and install the file:
+Or download `dsh-toolcast-1.4.0.tgz` from the [latest release](https://github.com/xiaonerner0821/dsh-toolcast/releases/latest) and install the file:
 
 ```sh
-dsh plugin --profile web add https://github.com/xiaonerner0821/dsh-toolcast/releases/download/v1.3.0/dsh-toolcast-1.3.0.tgz
+dsh plugin --profile web add https://github.com/xiaonerner0821/dsh-toolcast/releases/download/v1.4.0/dsh-toolcast-1.4.0.tgz
 ```
 
 Replace `web` with your profile name. In the Web UI you can also open **Plugins → Add plugin** and enter the package name `dsh-toolcast`, either spec above, or a local checkout directory. The package has no dependencies and no install scripts.

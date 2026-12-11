@@ -165,6 +165,11 @@ const d = api.describe(m.live, api.makeT('zh#1'));
 eq([d.title, d.icon], ['上下文注入', 'inject'], 'context header');
 // 11. a fresh follow-up never flashes the previous turn's panel
 const prev = result('p9', 'pwsh', { command: 'dir' }, 5000, 5100, 'ok\n[exit code: 0]');
+// The Session status stream can say running before Chat has a new user node or turn/start.
+const staleChat = chatOf([toolNode(prev, 3)]);
+staleChat.timeline.turns.set(3, { turn: 3, status: 'closed', end: { seq: 19, time: 5200 } });
+const opening = api.buildModel(staleChat, 9500);
+eq([opening.live.type, opening.history.length], ['waiting', 0], 'running before new chat data: closed turn must not supply the panel or timeline');
 const userNode = (seq, turn) => ({ key: 'u' + seq, kind: 'user', data: { kind: 'user', messageId: 'm' + seq, seq, time: 9000 + seq, content: [{ type: 'text', text: 'next' }] }, location: turn === undefined ? undefined : loc(turn) });
 m = api.buildModel(chatOf([toolNode(prev, 3), userNode(20)], undefined, [3]), 9500);
 eq([m.live.type, m.history.length], ['waiting', 0], 'a just-sent follow-up stages waiting, not the previous turn');
@@ -251,6 +256,7 @@ eq(api.normalizeTermTheme('light', true), 'light', 'saved light wins on a dark h
 eq(api.normalizeTermTheme('dark', false), 'dark', 'saved dark wins on a light host');
 eq([null, 'auto', 'invalid'].map(v => api.normalizeTermTheme(v, true)), ['dark', 'dark', 'dark'], 'legacy or unset preference on a dark host');
 eq(api.normalizeTermTheme(null, false), 'light', 'first visit on a light host');
+eq([t('termTheme.auto'), t('termTheme.light'), t('termTheme.dark')], ['跟随', '浅色', '深色'], 'terminal mode buttons include host-follow mode');
 eq(api.ICONS.read.some(path => path.includes('M4 14.667')), true, 'read rail uses the Lucide file-text icon');
 eq([t('termTheme.light'), t('termTheme.dark')], ['浅色', '深色'], 'terminal mode buttons use short Chinese labels');
 // Inspect the actual Dock wrapper, not a standalone tool view: special stages

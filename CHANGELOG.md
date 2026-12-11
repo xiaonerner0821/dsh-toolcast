@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0 — 2026-12-11
+
+- The command panel now has Follow, Light and Dark modes. Follow tracks DSH's resolved visual color scheme and inherits colors registered by dsh-hanmo, including custom visual variants whose content tone differs from their semantic light/dark scheme.
+- Explicit Light and Dark choices apply local terminal colors consistently across DSH and dsh-hanmo themes. Choosing Follow clears the local override and resumes synchronization.
+- A follow-up turn now shows the waiting state in its first rendered frame after the previous turn closes, without flashing the previous tool panel or timeline.
+
 ## 1.3.0 — 2026-12-09
 
 - Particle icons appear on the first paint. When switching tools, the previous particle frame stays visible while the next shape is matched.

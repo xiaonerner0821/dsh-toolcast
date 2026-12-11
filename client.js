@@ -30,7 +30,7 @@ window.__ModuleLoader__.load({
       'parallel': '+%n% 并行', 'follow': '回到最新', 'collapse': '折叠实况面板', 'expand': '展开实况面板',
       'resize': '调整面板高度', 'resizeHint': '拖动调整高度，双击恢复默认；也可用上下方向键',
       'railWidth': '调整左栏宽度', 'railWidthHint': '拖动调整左右分栏，双击复位；也可用左右方向键',
-      'termTheme': '终端配色', 'termTheme.light': '浅色', 'termTheme.dark': '深色',
+      'termTheme': '终端配色', 'termTheme.auto': '跟随', 'termTheme.light': '浅色', 'termTheme.dark': '深色',
       'history': '本轮工具调用', 'diffMode': 'Diff 显示模式',
       'running': '运行中', 'preparing': '生成参数', 'waitingOutput': '命令执行中，输出将在结束后显示',
       'background': '已在后台启动', 'exit': '退出码 %n%', 'signal': '信号 %n%',
@@ -84,7 +84,7 @@ window.__ModuleLoader__.load({
       'parallel': '+%n% parallel', 'follow': 'Follow latest', 'collapse': 'Collapse live view', 'expand': 'Expand live view',
       'resize': 'Resize panel', 'resizeHint': 'Drag to resize, double-click to reset; arrow keys work too',
       'railWidth': 'Resize left pane', 'railWidthHint': 'Drag or use the arrow keys to resize; double-click to reset',
-      'termTheme': 'Terminal appearance', 'termTheme.light': 'Light', 'termTheme.dark': 'Dark',
+      'termTheme': 'Terminal appearance', 'termTheme.auto': 'Follow', 'termTheme.light': 'Light', 'termTheme.dark': 'Dark',
       'history': 'Tool calls this turn', 'diffMode': 'Diff layout',
       'running': 'Running', 'preparing': 'Preparing', 'waitingOutput': 'Command running; output appears when it finishes',
       'background': 'Started in background', 'exit': 'exit %n%', 'signal': 'signal %n%',
@@ -556,6 +556,16 @@ window.__ModuleLoader__.load({
         if (turn === undefined || nt > turn) turn = nt;
         break;
       }
+      // Session status can enter the running state before Chat receives the
+      // first node of the follow-up. Once the newest known turn is explicitly
+      // closed, its tools and context are no longer valid live activity for
+      // that opening frame. A newer partial, running call, or node changes
+      // `turn` above and therefore continues through the normal model path.
+      const turnMap = chat.timeline && chat.timeline.turns;
+      const turnLocation = turnMap && typeof turnMap.get === 'function' && turn !== undefined ? turnMap.get(turn) : null;
+      if (turnLocation && turnLocation.status === 'closed') {
+        return { history: [], live: { id: 'waiting', type: 'waiting', text: '', running: true } };
+      }
       for (let i = order.length - 1; i >= 0 && byId.size < HISTORY; i--) {
         const node = chat.nodes.get(order[i]);
         if (!node) continue;
@@ -874,6 +884,7 @@ window.__ModuleLoader__.load({
       flow: ['M3.5 5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z', 'M12.5 14a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z', 'M3.5 5v2.5a2 2 0 0 0 2 2h5a2 2 0 0 1 2 2v-.5'],
       stop: ['M8 14a6 6 0 1 0 0-12 6 6 0 0 0 0 12z', 'M6 6h4v4H6z'],
       list: ['M5.5 4h8', 'M5.5 8h8', 'M5.5 12h8', 'M2.5 4h.1', 'M2.5 8h.1', 'M2.5 12h.1'],
+      monitor: ['M2 3h12v8H2z', 'M6 14h4', 'M8 11v3'],
       sun: ['M10.67 8a2.67 2.67 0 1 1-5.34 0 2.67 2.67 0 1 1 5.34 0z', 'M8 1.33v1.34m0 10.66v1.34M1.33 8h1.34m10.66 0h1.34M3.29 3.29l.94.94m7.54 7.54.94.94m0-9.42-.94.94m-7.54 7.54-.94.94'],
       moon: ['M13.99 8.53A6 6 0 0 1 7.47 2.01a6 6 0 1 0 6.52 6.52z'],
       chevronDown: ['M4 6l4 4 4-4'],
@@ -1186,26 +1197,44 @@ window.__ModuleLoader__.load({
     function normalizeTermTheme(value, hostDark) {
       return value === 'dark' || value === 'light' ? value : hostDark ? 'dark' : 'light';
     }
-    const hostIsDark = () => typeof document !== 'undefined' && !!document.body?.hasAttribute('data-ds-dark-theme');
+    function storedTermTheme() {
+      const value = load('termTheme', null);
+      return value === 'dark' || value === 'light' ? value : null;
+    }
+    const hostIsDark = () => {
+      if (typeof document === 'undefined') return false;
+      const body = document.body;
+      const bodyScheme = body ? getComputedStyle(body).colorScheme : '';
+      const rootScheme = getComputedStyle(document.documentElement).colorScheme;
+      if (bodyScheme === 'dark' || rootScheme === 'dark') return true;
+      if (bodyScheme === 'light' || rootScheme === 'light') return false;
+      return !!body?.hasAttribute('data-ds-dark-theme');
+    };
     function observeHostMode(notify) {
+      if (typeof MutationObserver !== 'function' || !document.body) return () => {};
       const observer = new MutationObserver(notify);
-      observer.observe(document.body, { attributes: true, attributeFilter: ['data-ds-dark-theme'] });
+      observer.observe(document.body, { attributes: true, attributeFilter: ['data-ds-dark-theme', 'data-cm-theme'] });
       return () => observer.disconnect();
     }
     function TermFrame({ block, t, title, status, children }) {
       const [ref, onScroll] = useStickBottom();
-      const [choice, setChoice] = useState(() => load('termTheme', null));
+      const [choice, setChoice] = useState(storedTermTheme);
       const hostDark = useSyncExternalStore(observeHostMode, hostIsDark, () => false);
       const theme = normalizeTermTheme(choice, hostDark);
       useModeReveal(ref, theme);
-      return h(ToolFrame, { block, t, status, termTheme: theme, className: 'tlv-term' },
+       const setTermTheme = value => {
+         const next = value === 'auto' ? null : value;
+         setChoice(next);
+         save('termTheme', next);
+       };
+      return h(ToolFrame, { block, t, status, termTheme: choice === null ? 'auto' : theme, className: 'tlv-term' },
         h('div', { className: 'tlv-term-bar' },
           h('span', { className: 'tlv-dots', 'aria-hidden': true }, h('i'), h('i'), h('i')),
           h('span', { className: 'tlv-term-title' }, title),
           h('div', { className: 'tlv-seg tlv-term-switch', role: 'group', 'aria-label': t('termTheme') },
-            ['light', 'dark'].map(value => h('button', { key: value, type: 'button', 'aria-pressed': theme === value,
-              'aria-label': t('termTheme.' + value), title: t('termTheme.' + value), onClick: () => { setChoice(value); save('termTheme', value); } },
-              h(Icon, { name: value === 'light' ? 'sun' : 'moon', size: 12 }), t('termTheme.' + value))))),
+            ['auto', 'light', 'dark'].map(value => h('button', { key: value, type: 'button', 'aria-pressed': value === 'auto' ? choice === null : choice === value,
+              'aria-label': t('termTheme.' + value), title: t('termTheme.' + value), onClick: () => setTermTheme(value) },
+              h(Icon, { name: value === 'auto' ? 'monitor' : value === 'light' ? 'sun' : 'moon', size: 12 }), t('termTheme.' + value))))),
         h('div', { className: 'tlv-term-body', ref, onScroll, role: 'log' }, children));
     }
     function termStatus(block, t, ex) {
@@ -2269,7 +2298,7 @@ window.__ModuleLoader__.load({
         const id = setTimeout(() => setShown(value), delay);
         return () => clearTimeout(id);
       }, [value, delay, shown, snap]);
-      return shown;
+      return snap ? value : shown;
     }
 
     const PanelHeight = typeof React.createContext === 'function' ? React.createContext(196) : null;
@@ -2912,13 +2941,13 @@ window.__ModuleLoader__.load({
           }
           function sync(){
             if(dead)return;
-            light=term?term.dataset.termTheme==='light':!hostIsDark();
+            light=term?(term.dataset.termTheme==='auto'?!hostIsDark():term.dataset.termTheme==='light'):!hostIsDark();
             const visible=!document.hidden && !forced.matches && !!rail.getClientRects().length;
             if(visible!==active){active=visible;++generation;cancel();if(!active){fallback();target=null;return;}setup(generation);return;}
             if(active && target){measure();repaint();}
           }
           const resize=new ResizeObserver(sync);resize.observe(rail);resize.observe(mount);
-          const appearance=new MutationObserver(sync);appearance.observe(document.body,{attributes:true,attributeFilter:['data-ds-dark-theme']});
+          const appearance=new MutationObserver(sync);appearance.observe(document.body,{attributes:true,attributeFilter:['data-ds-dark-theme','data-cm-theme']});
           if(term)appearance.observe(term,{attributes:true,attributeFilter:['data-term-theme']});
           document.addEventListener('visibilitychange',sync);forced.addEventListener('change',sync);reduced.addEventListener('change',sync);
           sync();
@@ -3127,14 +3156,15 @@ body[data-ds-dark-theme] .tlv-root{--tlv-live:#7d95ff;--tlv-code-bg:var(--dsw-al
 /* Terminal */
 /* A matching terminal uses the host palette. Override tokens locally only when
    the user selects the opposite mode; the rest of the conversation is untouched. */
-body[data-ds-dark-theme] .tlv-tool-frame[data-term-theme=light]{
+.tlv-tool-frame[data-term-theme=light]{
   --tlv-code-bg:#f6f8fa;--dsw-alias-bg-layer-1:white;--dsw-alias-label-primary:#1f2328;--dsw-alias-label-secondary:#59636e;--dsw-alias-label-tertiary:#616b75;--dsw-alias-label-error:#b42331;
   --dsw-alias-markdown-code-block-banner:#eef1f4;--dsw-alias-border-l1:#d6dce2;--dsw-alias-state-success-primary:#176739;--tlv-add:#176739;--tlv-del:#b42331;--tlv-live:#415bc0;
   --shiki-token-function:#0969ad;--shiki-token-keyword:#6942ac;--shiki-token-string:#15577a;--shiki-token-constant:#953800;--shiki-token-parameter:#804b1f;--shiki-token-punctuation:#535e68}
-body:not([data-ds-dark-theme]) .tlv-tool-frame[data-term-theme=dark]{
+.tlv-tool-frame[data-term-theme=dark]{
   --tlv-code-bg:#181c21;--dsw-alias-bg-layer-1:#20252b;--dsw-alias-label-primary:#e4e9ef;--dsw-alias-label-secondary:#b9c2cb;--dsw-alias-label-tertiary:#99a4af;--dsw-alias-label-error:#ffa29c;
   --dsw-alias-markdown-code-block-banner:#20252b;--dsw-alias-border-l1:#414951;--dsw-alias-state-success-primary:#83cc9a;--tlv-add:#83cc9a;--tlv-del:#ffa29c;--tlv-live:#a6b6ff;
   --shiki-token-function:#9cc5fa;--shiki-token-keyword:#c3a7f7;--shiki-token-string:#a4d7dc;--shiki-token-constant:#ffc299;--shiki-token-parameter:#efbf99;--shiki-token-punctuation:#c1c9d0}
+.tlv-tool-frame[data-term-theme=auto]{color-scheme:inherit}
 .tlv-tool-frame[data-term-theme=light]{color-scheme:light}
 .tlv-tool-frame[data-term-theme=dark]{color-scheme:dark;background-image:repeating-linear-gradient(to bottom,rgba(255,255,255,.018) 0 1px,transparent 1px 3px)}
 .tlv-term{color:var(--tlv-term-fg);font-family:var(--tlv-mono);
@@ -3220,6 +3250,10 @@ body:not([data-ds-dark-theme]) .tlv-tool-frame[data-term-theme=dark]{
 .tlv-seg{position:relative;isolation:isolate;display:inline-grid;grid-template-columns:repeat(2,1fr);flex:none;gap:2px;padding:2px;border-radius:8px;background:color-mix(in srgb,var(--dsw-alias-label-primary) 7%,transparent)}
 .tlv-seg::before{content:"";position:absolute;pointer-events:none;inset:2px auto 2px 2px;width:calc(50% - 3px);border-radius:6px;background:var(--dsw-alias-bg-layer-1,#fff);box-shadow:0 0 0 .5px var(--dsw-alias-border-l2),0 1px 2px rgba(0,0,0,.08);transform:translateX(0)}
 .tlv-seg:has(>button:last-child[aria-pressed=true])::before{transform:translateX(calc(100% + 2px))}
+.tlv-term-switch{grid-template-columns:repeat(3,1fr);min-width:172px}
+.tlv-term-switch::before{width:calc(33.333% - 3px)}
+.tlv-term-switch:has(>button:nth-child(2)[aria-pressed=true])::before{transform:translateX(calc(100% + 2px))}
+.tlv-term-switch:has(>button:nth-child(3)[aria-pressed=true])::before{transform:translateX(calc(200% + 4px))}
 .tlv-seg button{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:3px;height:22px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:11.5px;white-space:nowrap;cursor:pointer}
 .tlv-seg button:hover,.tlv-seg button[aria-pressed=true]{color:var(--dsw-alias-label-primary)}
 .tlv-seg button[aria-pressed=true]{font-weight:500}
@@ -3484,9 +3518,8 @@ body[data-ds-dark-theme] .tlv-ctx{--tlv-ctx:#3cc4d2}
   .tlv-tool-frame,.tlv-card,.tlv-think,.tlv-ctx,.tlv-agent{grid-template-columns:minmax(0,1fr)}
   .tlv-card-side,.tlv-think-art,.tlv-agent-side,.tlv-rail-lane{display:none}
 }
-.tlv-tile{position:relative;flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:11px;color:var(--tlv-acc);
-  background:linear-gradient(145deg,color-mix(in srgb,var(--tlv-acc) 22%,transparent),color-mix(in srgb,var(--tlv-acc) 8%,transparent));box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--tlv-acc) 35%,transparent)}
-.tlv-tile.is-live::after{content:"";position:absolute;inset:-3px;border-radius:13px;border:1.5px solid var(--tlv-acc);opacity:0;animation:tlv-ping 1.6s cubic-bezier(.2,.6,.3,1) infinite}
+/* The rail tile only reserves space for its particle canvas or fallback glyph. */
+.tlv-tile{position:relative;flex:none;display:grid;place-items:center;width:min(100%,var(--rail-art-size));aspect-ratio:1;color:var(--rail-ink)}
 
 .tlv-card-side[data-rail]{--rail-hue:var(--tlv-acc);--rail-ink:color-mix(in srgb,var(--rail-hue) 76%,var(--dsw-alias-label-primary,#18222c));
   --rail-art-size:clamp(48px,calc(var(--tlv-h) - 76px),76px);background:transparent;justify-content:safe center}
@@ -3496,11 +3529,8 @@ body[data-ds-dark-theme] .tlv-card-side[data-rail]{--rail-ink:color-mix(in srgb,
 .tlv-card-side[data-rail=diff]{--rail-hue:#b77b16}
 .tlv-card-side[data-rail=search]{--rail-hue:#8257a6}
 .tlv-card-side[data-rail=write],.tlv-card-side[data-rail=globe]{--rail-hue:#356ea7}
-.tlv-card-side[data-rail] .tlv-tile{width:min(100%,var(--rail-art-size));height:auto;aspect-ratio:1;border-radius:24%;color:var(--rail-ink);background:color-mix(in srgb,var(--rail-hue) 7%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rail-ink) 20%,transparent)}
 .tlv-card-side[data-rail] .tlv-tile > svg{width:84%;height:84%}
 .tlv-card-side[data-rail] .tlv-tile > svg path{vector-effect:non-scaling-stroke;stroke-width:2.2px}
-.tlv-card-side[data-rail=terminal] .tlv-tile.is-live::after{inset:14%;border-radius:inherit}
-.tlv-card-side[data-rail]:not([data-rail=terminal]) .tlv-tile.is-live::after{content:none}
 @media (prefers-reduced-motion:no-preference){
   /* A single quiet beat per icon; the status text and layout never move. */
   .tlv-card-side[data-rail] .tlv-tile:not(.is-live) .tlv-ico{animation:tlv-rail-land .32s ease-out both}
@@ -3526,7 +3556,6 @@ body[data-ds-dark-theme] .tlv-card-side[data-rail]{--rail-ink:color-mix(in srgb,
 .tlv-root .tlv-particle-native{display:none!important}
 .tlv-root .tlv-particles{display:block;width:min(100%,var(--rail-art-size,clamp(48px,calc(var(--tlv-h) - 76px),76px)));height:auto;aspect-ratio:1;flex:none;pointer-events:none}
 .tlv-card-side .tlv-tile>.tlv-particles{width:100%;height:100%}
-.tlv-tile[data-particle-ready]::after{display:none}
 @keyframes tlv-rail-land{from{transform:translateY(-2px);opacity:.65}to{transform:none;opacity:1}}
 .tlv-card-id{flex:1;min-width:0}
 .tlv-card-kicker{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--tlv-acc)}
@@ -3540,7 +3569,6 @@ body[data-ds-dark-theme] .tlv-card-side[data-rail]{--rail-ink:color-mix(in srgb,
 
 @keyframes tlv-sweep{0%{transform:translateX(-120%) rotate(18deg)}60%,100%{transform:translateX(320%) rotate(18deg)}}
 @keyframes tlv-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
-@keyframes tlv-ping{0%{opacity:.7;transform:scale(.6)}100%{opacity:0;transform:scale(1.6)}}
 @keyframes tlv-breathe{0%,100%{opacity:1}50%{opacity:.45}}
 @keyframes tlv-blink{0%,49%{opacity:1}50%,100%{opacity:0}}
 @keyframes tlv-rot{to{transform:rotate(360deg)}}
