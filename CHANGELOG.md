@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1 — 2026-12-17
+
+- When a turn ends, the transcript no longer keeps the blank strip the tool panel needed while the composer was taller: the leftover turn room is given back as soon as the panel closes, provided the reader is still at the tail.
+
 ## 1.4.0 — 2026-12-11
 
 - The command panel now has Follow, Light and Dark modes. Follow tracks DSH's resolved visual color scheme and inherits colors registered by dsh-hanmo, including custom visual variants whose content tone differs from their semantic light/dark scheme.

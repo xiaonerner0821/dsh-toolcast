@@ -2985,6 +2985,37 @@ window.__ModuleLoader__.load({
         const el = trackRef.current;
         if (el) el.scrollLeft = el.scrollWidth;
       }, [shownId, model.history.length, collapsed]);
+      // Closing the panel lifts the composer that held it, but the transcript
+      // keeps the room the taller composer needed (DSH's turn spacer) and shows
+      // it as a blank strip above the composer until the reader scrolls. Give
+      // that room back once the tail is in view again.
+      const visible = !!(running && model.live);
+      const wasVisible = useRef(false);
+      const rootRef = useRef(null);
+      const scrollerRef = useRef(null);
+      useEffect(() => {
+        if (visible) {
+          wasVisible.current = true;
+          const root = rootRef.current;
+          const scroller = root ? root.closest('[data-conversation-scroll]') : null;
+          if (scroller) scrollerRef.current = scroller;
+          return undefined;
+        }
+        if (!wasVisible.current) return undefined;
+        wasVisible.current = false;
+        const release = () => {
+          const scroller = scrollerRef.current;
+          const spacer = scroller ? scroller.querySelector('[data-chat-turn-spacer]') : null;
+          if (!spacer || !(parseFloat(spacer.style.height) > 0)) return;
+          const floor = scroller.scrollHeight - scroller.clientHeight;
+          if (Math.abs(scroller.scrollTop - floor) > 2) return;
+          spacer.style.height = '';
+          scroller.scrollTop = scroller.scrollHeight;
+        };
+        const timers = [0, 120, 320, 640].map((ms) => setTimeout(release, ms));
+        const frame = requestAnimationFrame(release);
+        return () => { cancelAnimationFrame(frame); timers.forEach(clearTimeout); };
+      }, [visible]);
       if (!running || !model.live) return null;
 
       const followed = !shownId || shownId === liveId
@@ -3000,7 +3031,7 @@ window.__ModuleLoader__.load({
         h(Guard, { resetKey: cur.id }, h('div', { key: cur.id, className: 'tlv-swap' }, h(Stage, { item: cur, t, mode, setMode, sessionId: props.sessionId }))),
         h(ParticleRail.RailParticles, { icon: ParticleRail.particleId(cur), activity: cur.id }),
         h(RailDivider, { rail, t }));
-      return h('section', { className: 'tlv-root', 'data-collapsed': collapsed ? '' : undefined, 'data-resizing': resize.active ? '' : undefined,
+      return h('section', { className: 'tlv-root', ref: rootRef, 'data-collapsed': collapsed ? '' : undefined, 'data-resizing': resize.active ? '' : undefined,
         'aria-label': t('panel'), style: { '--tlv-h': height + 'px' } },
         collapsed ? null : h('div', {
           className: 'tlv-grip', role: 'separator', 'aria-orientation': 'horizontal', tabIndex: 0,
