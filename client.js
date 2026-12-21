@@ -1561,8 +1561,8 @@ window.__ModuleLoader__.load({
       const showPath = pathHasDirectory(singlePath);
       const state = settled ? (block.isError ? t('failed') : t('edited')) : t('editing');
       return h(ToolFrame, { block, t, status: h(Pill, { tone: settled ? (block.isError ? 'bad' : 'good') : 'live' }, state), className: 'tlv-ed tlv-diff' },
-        h('div', { className: 'tlv-diff-head' },
-          h('div', { className: cx('tlv-diff-meta', showPath && 'has-full-path') },
+        h('div', { className: cx('tlv-diff-head', showPath && 'has-full-path') },
+          h('div', { className: 'tlv-diff-meta' },
             fileTab(singlePath, title),
             h('span', { className: 'tlv-stat' },
               h('span', { className: 'tlv-stat-add' }, '+' + data.add), h('span', { className: 'tlv-stat-del' }, '−' + data.del),
@@ -1571,11 +1571,11 @@ window.__ModuleLoader__.load({
                 const adds = total ? Math.round((data.add / total) * 5) : 0;
                 return h('i', { key: i, 'data-k': total === 0 ? 'n' : (i < adds ? 'a' : 'd') });
               }))),
-            replaceAll ? h(Pill, { tone: 'neutral' }, t('replaceAll')) : null,
-            showPath ? h('div', { className: 'tlv-ed-crumb', title: singlePath }, singlePath) : null),
+            replaceAll ? h(Pill, { tone: 'neutral' }, t('replaceAll')) : null),
           h('div', { className: 'tlv-seg', role: 'group', 'aria-label': t('diffMode') },
             ['unified', 'split'].map((m) => h('button', { key: m, type: 'button', 'aria-pressed': mode === m, onClick: () => setMode(m) },
-              h(Icon, { name: m === 'unified' ? 'unifiedLayout' : 'splitLayout', size: 13 }), t(m))))),
+              h(Icon, { name: m === 'unified' ? 'unifiedLayout' : 'splitLayout', size: 13 }), t(m)))),
+          showPath ? h('div', { className: 'tlv-ed-crumb', title: singlePath }, singlePath) : null),
         data.locating ? h('div', { className: 'tlv-diff-note' }, h(Spin), ' ', t('locating')) : null,
         h('div', { className: cx('tlv-diff-body', mode === 'split' && 'is-split'), ref, onScroll },
           mode === 'split' ? h(DiffRowsSplit, { ops: data.ops }) : h(DiffRowsUnified, { ops: data.ops }),
@@ -3254,7 +3254,7 @@ body[data-ds-dark-theme] .tlv-root{--tlv-live:#7d95ff;--tlv-code-bg:var(--dsw-al
   font-family:var(--tlv-mono);font-size:11px;color:var(--dsw-alias-label-tertiary)}
 .tlv-ed-tabs.has-full-path{height:auto;min-height:30px;flex-wrap:wrap}
 .has-full-path>.tlv-ed-tab{min-height:29px;min-width:0}
-.has-full-path>.tlv-ed-crumb{flex:1 1 max-content;max-width:100%;max-height:max(calc(3lh + 7px),calc(var(--tlv-h) * .3));padding-block:3px;line-height:1.4;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;text-overflow:clip;text-align:start;user-select:text}
+.has-full-path>.tlv-ed-crumb{flex:1 1 max-content;max-width:100%;padding-block:3px;line-height:1.4;overflow-x:auto;overflow-y:hidden;white-space:nowrap;overflow-wrap:normal;text-overflow:clip;text-align:start;user-select:text;scrollbar-width:thin}
 .tlv-ed-code{flex:1;overflow:auto;padding:6px 0;font-family:var(--tlv-mono);font-size:12px;line-height:19px;color:var(--shiki-foreground,var(--dsw-alias-label-primary))}
 .tlv-ed-code.tlv-raw{padding:8px 12px}
 .tlv-ln{display:flex;min-width:max-content}
@@ -3279,6 +3279,7 @@ body[data-ds-dark-theme] .tlv-root{--tlv-live:#7d95ff;--tlv-code-bg:var(--dsw-al
 .tlv-diff-meta{display:flex;align-items:center;flex-wrap:wrap;gap:0 6px;min-width:0}
 .tlv-diff-meta>.tlv-ed-tab{min-width:0;min-height:29px}
 .tlv-diff-head>.tlv-seg{align-self:start;margin-block:2px}
+.tlv-diff-head>.tlv-ed-crumb{grid-column:1/-1;align-self:start;min-width:0}
 @container tlv-diff (max-width:440px){
   .tlv-diff-head{gap:4px;padding-right:4px}
   .tlv-diff-meta .tlv-stat-bar{display:none}

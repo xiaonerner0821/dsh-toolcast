@@ -326,6 +326,26 @@ const patchSingle = result('patch-single', 'apply_patch', { input: '*** Begin Pa
 eq(stageText({ type: 'tool', block: patchSingle }).includes('src/one.js'), true, 'single-file patch keeps original path');
 const patchMulti = result('patch-multi', 'apply_patch', { input: '*** Begin Patch\n*** Update File: a.js\n@@\n-old\n+new\n*** Update File: b.md\n@@\n-old\n+new\n*** End Patch' }, 1, 2, 'ok');
 eq(stageText({ type: 'tool', block: patchMulti }).includes('a.js, b.md'), true, 'multi-file patch keeps file list label');
+// The full path gets the whole header width on its own row and never wraps: a
+// long path scrolls sideways instead of becoming a tall block.
+function rawTree(item) {
+  let n = api.Stage({ item, t, mode: 'unified', setMode: () => {} });
+  const unwrap = x => typeof x?.type === 'function' ? unwrap(x.type({ ...x.props, children: x.children })) : x;
+  return unwrap(n);
+}
+function findNode(node, pred) {
+  if (Array.isArray(node)) { for (const x of node) { const hit = findNode(x, pred); if (hit) return hit; } return null; }
+  if (!node || typeof node !== 'object') return null;
+  if (pred(node)) return node;
+  return findNode(node.children, pred);
+}
+const diffHead = findNode(rawTree({ type: 'tool', block: diffLong }), n => String(n.props?.className || '').includes('tlv-diff-head'));
+eq(!!diffHead, true, 'diff header exists');
+eq(String(diffHead.props.className).includes('has-full-path'), true, 'diff header marks the full-path layout');
+const diffCrumb = (diffHead.children || []).flat(Infinity).find?.(c => c && typeof c === 'object' && String(c.props?.className || '') === 'tlv-ed-crumb');
+eq(!!diffCrumb, true, 'full path is a direct header child, so it spans the whole row');
+eq(String(findNode(diffHead, n => String(n.props?.className || '') === 'tlv-diff-meta')?.props?.className || '').includes('has-full-path'), false, 'meta no longer narrows the path row');
+eq(/\.has-full-path>\.tlv-ed-crumb\{[^}]*white-space:nowrap/.test(src) && !/\.has-full-path>\.tlv-ed-crumb\{[^}]*white-space:pre-wrap/.test(src), true, 'full path stays on one line');
 
 console.log(fail ? `${fail} FAILED` : 'ALL PASSED');
 process.exit(fail ? 1 : 0);
