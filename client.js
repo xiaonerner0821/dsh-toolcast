@@ -3003,18 +3003,32 @@ window.__ModuleLoader__.load({
         }
         if (!wasVisible.current) return undefined;
         wasVisible.current = false;
+        const scroller = scrollerRef.current;
+        const spacer = scroller && scroller.isConnected ? scroller.querySelector('[data-chat-turn-spacer]') : null;
+        if (!spacer) return undefined;
+        // DSH writes that room when the turn's process folds, which can land
+        // well after the panel is gone on a busy page; so watch the spacer for
+        // a while instead of checking at fixed moments.
+        const following = () => !!(scroller.closest('[data-chat-following-tail]') || scroller.querySelector('[data-chat-following-tail]'));
         const release = () => {
-          const scroller = scrollerRef.current;
-          const spacer = scroller ? scroller.querySelector('[data-chat-turn-spacer]') : null;
-          if (!spacer || !(parseFloat(spacer.style.height) > 0)) return;
+          if (!spacer.isConnected || !(parseFloat(spacer.style.height) > 0)) return;
+          // Leave a fold in progress alone; its last write is observed below.
+          if (scroller.querySelector('[data-input-fold]')) return;
           const floor = scroller.scrollHeight - scroller.clientHeight;
-          if (Math.abs(scroller.scrollTop - floor) > 2) return;
+          if (Math.abs(scroller.scrollTop - floor) > 2 && !following()) return;
           spacer.style.height = '';
           scroller.scrollTop = scroller.scrollHeight;
         };
-        const timers = [0, 120, 320, 640].map((ms) => setTimeout(release, ms));
-        const frame = requestAnimationFrame(release);
-        return () => { cancelAnimationFrame(frame); timers.forEach(clearTimeout); };
+        let frame = 0;
+        const later = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(release); };
+        const watch = new MutationObserver(later);
+        watch.observe(spacer, { attributes: true, attributeFilter: ['style'] });
+        const list = spacer.parentElement;
+        if (list) watch.observe(list, { attributes: true, subtree: true, attributeFilter: ['data-input-fold'] });
+        later();
+        const timers = [160, 480, 1200, 2400].map((ms) => setTimeout(later, ms));
+        const stop = setTimeout(() => watch.disconnect(), 4000);
+        return () => { watch.disconnect(); cancelAnimationFrame(frame); timers.forEach(clearTimeout); clearTimeout(stop); };
       }, [visible]);
       if (!running || !model.live) return null;
 

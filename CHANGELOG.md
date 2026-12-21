@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.2 — 2026-12-21
+
+- Fix the blank strip above the composer still showing after a turn: DSH can write the transcript's turn room after the panel has already gone and the fold it belongs to can still be running. The panel now watches the spacer (and the fold state) for a few seconds after it closes and releases the room again on each write, instead of only checking at four fixed moments.
+
 ## 1.4.1 — 2026-12-17
 
 - When a turn ends, the transcript no longer keeps the blank strip the tool panel needed while the composer was taller: the leftover turn room is given back as soon as the panel closes, provided the reader is still at the tail.
