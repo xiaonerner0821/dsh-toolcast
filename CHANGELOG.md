@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.4 — 2026-12-23
+
+- The waiting-agent (`wait_agent`) panel no longer shows two icons at once. When the wait finished, React rewrote the native `AgentGlyph`'s class name and dropped the `tlv-particle-native` class that hid it, so the old glyph reappeared beside the particle drawing. The particle rail now also marks the native icon with its own `data-particle-native` attribute (which React does not overwrite) and the stylesheet hides either form; the fallback clears both.
+
 ## 1.4.3 — 2026-12-21
 
 - The full file path in the diff (edit / apply_patch) and read panels no longer wraps onto extra lines. It now takes the whole width of the header on its own row, and when the path is still longer than the panel it stays on one line and scrolls sideways. Other panels were checked and keep their single-line, ellipsis-truncated path style.
