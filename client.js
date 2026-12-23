@@ -2870,7 +2870,10 @@ window.__ModuleLoader__.load({
           let from, inv, target, start = 0, delay = 0, w, h, d, base = null, lastLight, lastSize;
           const colorsFor = [pal(icon,false),pal(icon,true)];
           function cancel(){ cancelAnimationFrame(frame); frame=0; }
-          function fallback(){ c.remove(); native.classList.remove('tlv-particle-native'); mount.removeAttribute('data-particle-ready'); }
+          // React rewrites a managed element's className on every re-render, which would drop the
+          // tlv-particle-native class the moment a running view settles; the data attribute is ours and
+          // survives, so the native icon stays hidden behind the particle drawing.
+          function fallback(){ c.remove(); native.classList.remove('tlv-particle-native'); native.removeAttribute('data-particle-native'); mount.removeAttribute('data-particle-ready'); }
           function draw(now) {
             if (!active || !target) return;
             const u = reduced.matches || !from ? 1 : ease(clamp((now-start)/D));
@@ -2915,7 +2918,7 @@ window.__ModuleLoader__.load({
               const valid=()=>!dead && active && version===generation;
               // Keep the current particle bitmap on screen while matching the new target.
               if(store.last){
-                mount.insertBefore(c,native); native.classList.add('tlv-particle-native');
+                mount.insertBefore(c,native); native.classList.add('tlv-particle-native'); native.setAttribute('data-particle-native','');
                 mount.setAttribute('data-particle-ready',''); c.dataset.formed='false';
               }
               const next=cloud(icon);if(!valid())return;
@@ -2929,7 +2932,7 @@ window.__ModuleLoader__.load({
               from=match?prev:null;inv=match;target=next;delay=from?D:0;start=performance.now();base=null;
               store.last=next.points.map(()=>({x:0,y:0,a:1,c:'',l:''}));store.icon=icon;
               c.dataset.icon=icon;c.dataset.points=String(next.points.length);
-              mount.insertBefore(c,native);mount.setAttribute('data-particle-ready','');native.classList.add('tlv-particle-native');
+              mount.insertBefore(c,native);mount.setAttribute('data-particle-ready','');native.classList.add('tlv-particle-native');native.setAttribute('data-particle-native','');
               measure();repaint();
             }catch{if(!dead && version===generation){target=null;fallback();}}
           }
@@ -3599,7 +3602,7 @@ body[data-ds-dark-theme] .tlv-card-side[data-rail]{--rail-ink:color-mix(in srgb,
 @keyframes tlv-rail-meridian{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.48)}}
 @keyframes tlv-rail-search{0%,75%,100%{transform:none}25%{transform:translate(2px,-1.5px)}50%{transform:translate(-1px,1.5px)}}
 @keyframes tlv-rail-beat{0%,70%,100%{transform:none;opacity:1}35%{transform:translateY(-1.5px);opacity:.75}}
-.tlv-root .tlv-particle-native{display:none!important}
+    .tlv-root .tlv-particle-native,.tlv-root [data-particle-native]{display:none!important}
 .tlv-root .tlv-particles{display:block;width:min(100%,var(--rail-art-size,clamp(48px,calc(var(--tlv-h) - 76px),76px)));height:auto;aspect-ratio:1;flex:none;pointer-events:none}
 .tlv-card-side .tlv-tile>.tlv-particles{width:100%;height:100%}
 @keyframes tlv-rail-land{from{transform:translateY(-2px);opacity:.65}to{transform:none;opacity:1}}

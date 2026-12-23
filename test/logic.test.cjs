@@ -347,5 +347,12 @@ eq(!!diffCrumb, true, 'full path is a direct header child, so it spans the whole
 eq(String(findNode(diffHead, n => String(n.props?.className || '') === 'tlv-diff-meta')?.props?.className || '').includes('has-full-path'), false, 'meta no longer narrows the path row');
 eq(/\.has-full-path>\.tlv-ed-crumb\{[^}]*white-space:nowrap/.test(src) && !/\.has-full-path>\.tlv-ed-crumb\{[^}]*white-space:pre-wrap/.test(src), true, 'full path stays on one line');
 
+// The particle rail hides the native icon with its own data attribute as well as the class: React rewrites
+// className when a waiting view settles (live -> done) and used to expose the old native glyph beside the
+// particle one. Both selectors must keep the native icon hidden, and fallback must clear both.
+eq(/\.tlv-root \[data-particle-native\]\{display:none!important\}/.test(src), true, 'particle rail hides the native icon by attribute even after React rewrites className');
+eq((src.match(/setAttribute\('data-particle-native',''\)/g) || []).length >= 2, true, 'both particle setup paths mark the native icon with the attribute');
+eq(src.includes("native.removeAttribute('data-particle-native')"), true, 'fallback clears the native-icon attribute');
+
 console.log(fail ? `${fail} FAILED` : 'ALL PASSED');
 process.exit(fail ? 1 : 0);
