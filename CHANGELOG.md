@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.5 — 2026-12-30
+
+- DSH 0.4: running tool calls and the streaming reply are now read from the Chat snapshot's own nodes (`tool-call` with an unsettled root and a running `assistant-step`). The old `chat.legacy` record no longer exists there; older DSH snapshots that still provide it keep working.
+
 ## 1.4.4 — 2026-12-23
 
 - The waiting-agent (`wait_agent`) panel no longer shows two icons at once. When the wait finished, React rewrote the native `AgentGlyph`'s class name and dropped the `tlv-particle-native` class that hid it, so the old glyph reappeared beside the particle drawing. The particle rail now also marks the native icon with its own `data-particle-native` attribute (which React does not overwrite) and the stylesheet hides either form; the fallback clears both.

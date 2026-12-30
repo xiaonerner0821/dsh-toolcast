@@ -537,16 +537,28 @@ window.__ModuleLoader__.load({
       if (now === undefined) now = Date.now();
       const empty = { history: [], live: null };
       if (!chat || !chat.nodes) return empty;
+      const order = chat.order || [];
+      // DSH 0.4 publishes running work as Chat nodes: an unfinished
+      // `assistant-step` carries the streamed blocks and a `tool-call` whose
+      // root has no result is the running call itself. Older snapshots kept
+      // the same facts in a `legacy` record; accept both shapes.
       const legacy = chat.legacy || {};
       const runningCalls = legacy.runningCalls || [];
-      const partial = legacy.partial;
+      let partial = legacy.partial;
+      if (partial === undefined) {
+        for (let i = order.length - 1; i >= 0; i--) {
+          const node = chat.nodes.get(order[i]);
+          if (!node || node.kind !== 'assistant-step' || !node.data) continue;
+          if (node.data.status === 'running') partial = node.data;
+          break;
+        }
+      }
       const turnOrder = (chat.timeline && chat.timeline.turnOrder) || [];
       let turn = turnOrder.length ? turnOrder[turnOrder.length - 1] : undefined;
       if (partial && typeof partial.turn === 'number' && (turn === undefined || partial.turn > turn)) turn = partial.turn;
       for (const rc of runningCalls) if (typeof rc.turn === 'number' && (turn === undefined || rc.turn > turn)) turn = rc.turn;
 
       const byId = new Map();
-      const order = chat.order || [];
       // The newest nodes can already belong to a turn the timeline does not
       // list yet (the moment a follow-up starts). Adopt that turn, otherwise
       // the turn before it still reads as current and can stage its last panel.

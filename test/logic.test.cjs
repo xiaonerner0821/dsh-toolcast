@@ -354,5 +354,18 @@ eq(/\.tlv-root \[data-particle-native\]\{display:none!important\}/.test(src), tr
 eq((src.match(/setAttribute\('data-particle-native',''\)/g) || []).length >= 2, true, 'both particle setup paths mark the native icon with the attribute');
 eq(src.includes("native.removeAttribute('data-particle-native')"), true, 'fallback clears the native-icon attribute');
 
+// DSH 0.4 ChatSnapshot has no `legacy` record: running tool calls and the streaming reply are Chat nodes.
+function chatNew(nodes, turnOrder) { const c = chatOf(nodes, {}, turnOrder); delete c.legacy; return c; }
+const settledMark = result('g', 'edit', { file_path: 'b.ts', old_string: 'x', new_string: 'y' }, 44, 45, 'ok');
+const runningCall = call('f', 'pwsh', { command: 'npm test' }, 50);
+m = api.buildModel(chatNew([toolNode(settledMark, 3), toolNode(runningCall, 3)]));
+eq(m.live.id, 'call:f', 'new snapshot: a running tool-call node is staged without legacy.runningCalls');
+const streaming = { key: 'a1', kind: 'assistant-step', data: { status: 'running', turn: 3, step: 4, blocks: [{ kind: 'reasoning', text: 'hmm' }] }, location: loc(3) };
+m = api.buildModel(chatNew([toolNode(settledMark, 3), streaming]));
+eq([m.live.type, m.live.text], ['think', 'hmm'], 'new snapshot: a running assistant-step is the streaming partial');
+const settledStep = { key: 'a2', kind: 'assistant-step', data: { status: 'settled', turn: 3, step: 5, blocks: [{ kind: 'text', text: 'done' }] }, location: loc(3) };
+m = api.buildModel(chatNew([toolNode(settledMark, 3), settledStep]));
+eq(m.live.id, 'call:g', 'new snapshot: a settled assistant-step is not a streaming partial');
+
 console.log(fail ? `${fail} FAILED` : 'ALL PASSED');
 process.exit(fail ? 1 : 0);
